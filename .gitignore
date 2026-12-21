@@ -1,0 +1,9 @@
+build/
+linux-src/
+*.o
+*.ko
+*.img
+*.dtb
+*.fw
+*.bin
+.DS_Store

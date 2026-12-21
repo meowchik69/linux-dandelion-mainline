@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: GPL-2.0
+//
+// Android / LineageOS 24 Device Tree overlay for Xiaomi Redmi 9A (dandelion)
+//
+
+/dts-v1/;
+
+#include "mt6762g-xiaomi-dandelion.dts"
+
+/ {
+	chosen {
+		bootargs = "earlycon=mtk8250,0x11002000 console=ttyS0,921600n1 console=tty0 clk_ignore_unused regulator_ignore_unused pd_ignore_unused cpuidle.off=1 fbcon=font:TER16x32 ramoops.mem_address=0x47c90000 ramoops.mem_size=0xe0000 ramoops.pmsg_size=0x10000 ramoops.console_size=0x40000 loglevel=8 panic=15 firmware_class.path=/vendor/firmware androidboot.hardware=rpi4 androidboot.selinux=permissive enforcing=0 androidboot.serialno=dandelion01 androidboot.boot_devices=soc/11230000.mmc androidboot.usbcontroller=musb-hdrc.0 powervr.exp_hw_support=1 powervr.core_clk_mhz=450 powervr.core_mv=900 powervr.slc_bypass=1 powervr.mmu_slc_bypass=1";
+		framebuffer@7ec50000 {
+			status = "disabled";
+		};
+	};
+
+	firmware {
+		android {
+			compatible = "android,firmware";
+
+			fstab {
+				compatible = "android,fstab";
+
+				system {
+					compatible = "android,system";
+					dev = "/dev/block/by-name/super";
+					type = "ext4";
+					mnt_flags = "ro,barrier=1";
+					fsmgr_flags = "wait,first_stage_mount";
+				};
+
+				vendor {
+					compatible = "android,vendor";
+					dev = "/dev/block/by-name/cust";
+					type = "ext4";
+					mnt_flags = "ro,barrier=1";
+					fsmgr_flags = "wait,first_stage_mount";
+				};
+
+				metadata {
+					compatible = "android,metadata";
+					dev = "/dev/block/by-name/metadata";
+					type = "ext4";
+					mnt_flags = "nodev,noatime,nosuid";
+					fsmgr_flags = "wait,check,formattable,first_stage_mount";
+				};
+			};
+		};
+	};
+};
