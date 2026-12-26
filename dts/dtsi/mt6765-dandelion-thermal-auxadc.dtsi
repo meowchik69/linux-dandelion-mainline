@@ -1,0 +1,95 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * SoC thermal sensor and AUXADC enablement for Xiaomi Redmi 9A (dandelion).
+ *
+ * Enables:
+ *   &auxadc  (auxadc@11001000, "mediatek,mt6765-auxadc", mt6577_auxadc.c)
+ *   &thermal (thermal-sensor@1100b000, "mediatek,mt6765-thermal", auxadc_thermal.c)
+ *
+ * Both status="okay" settings merge harmlessly if combined with
+ * mt6765-dandelion-i2c-sensors-buses.dtsi (which also sets &auxadc okay) or with
+ * any other fragment setting the same status.
+ *
+ * Required kernel configs (ALL already =y in maintainer's
+ * dandelion-android.config and dandelion-linux.config — no kernel patch needed
+ * to enable the driver itself):
+ *   CONFIG_MEDIATEK_MT6577_AUXADC=y, CONFIG_MTK_THERMAL=y,
+ *   CONFIG_THERMAL_OF=y, CONFIG_NVMEM_MTK_EFUSE=y, CONFIG_NVMEM_MTK_DEVINFO=y.
+ *
+ * IMPORTANT CALIBRATION CAVEAT — WHY SoC ZONES CAN READ ~16 C BEFORE FIXING:
+ *   mt6765.dtsi points &thermal nvmem-cells at <&thermal_calibration>, which is
+ *   calib@190 (reg = <0x190 0xc>) under efuse@11c50000 ("mediatek,efuse", the
+ *   physical eFuse MMIO driver mtk-efuse.c).
+ *   In MediaTek's calibration convention, offset 0x190 is a BYTE offset into
+ *   the LK "atag,devinfo" data[] array (0x190 / 4 = word index 100, i.e.
+ *   data[100..102]), NOT a physical eFuse MMIO offset. Reading physical MMIO
+ *   0x11c50000 + 0x190 on this board yields words whose cali_en bit (bit 0 of
+ *   word 0) is 0. auxadc_thermal.c (mtk_thermal_get_calibration_data ->
+ *   mtk_thermal_extract_efuse_v4) then prints:
+ *     "Device not calibrated, using default calibration values"
+ *   and falls back to adc_ge=512, adc_oe=512, vts=260, degc_cali=40, producing
+ *   roughly ~16 C across all SoC thermal zones (soc-thermal, cpu-big-thermal,
+ *   cpu-little-thermal, gpu-thermal). Battery NTC temperature
+ *   ("mt6357-battery", via PMIC AUXADC BAT_TEMP) is independent of this and
+ *   is unaffected.
+ *
+ *   The real calibration words live in LK's ATAG data (/chosen/atag,devinfo in
+ *   DT form: a leading little-endian u32 word count followed by u32 data[]
+ *   words; calibration words are data[100], data[101], data[102]).
+ *
+ *   Boot-chain notes for maintainer (do NOT hardcode one device's calibration
+ *   values into a shared DT):
+ *   - Direct LK boot (LK passes kernel DTB / ATAGs straight to Linux): LK
+ *     supplies atag,devinfo. If Linux's live /chosen carries "atag,devinfo"
+ *     (either directly from LK's DTB or if a local bringup_fdt_override.c
+ *     embeds a mainline DTB and explicitly copies atag,devinfo from the
+ *     incoming FDT into live /chosen before mtk-devinfo probes), then an
+ *     nvmem provider compatible "mediatek,mt6765-devinfo" (drivers/nvmem/
+ *     mtk-devinfo.c, CONFIG_NVMEM_MTK_DEVINFO=y) exposes data[] so a child
+ *     cell reg = <0x190 0x0c> reads exactly data[100..102].
+ *   - U-Boot / uniLoader chainloading (maintainer's boot chain): U-Boot must
+ *     forward the LK ATAGs (including atag,devinfo) or otherwise populate a
+ *     valid "atag,devinfo" property in /chosen, OR supply a board-specific
+ *     nvmem calibration cell at runtime (e.g. fixed nvmem-layout / EEPROM
+ *     cell or DT overlay) and point &thermal nvmem-cells to it. Otherwise
+ *     mtk-devinfo finds no atag,devinfo (-ENODEV), nvmem_cell_get() fails
+ *     non-fatally and auxadc_thermal keeps uncalibrated defaults (~16 C).
+ *
+ *   Optional DT wiring once live /chosen/atag,devinfo is known to be present
+ *   (kept OUT of this fragment's default node changes so U-Boot boots without
+ *   atag,devinfo never gain a failing nvmem device or extra deferrals; add in a
+ *   board-specific overlay or DTS once your boot chain forwards ATAGs):
+ *
+ *   / {
+ *       devinfo-calib {
+ *           compatible = "mediatek,mt6765-devinfo";
+ *           status = "okay";
+ *           #address-cells = <1>;
+ *           #size-cells = <1>;
+ *
+ *           devinfo_calib_cell: calib@190 {
+ *               reg = <0x190 0x0c>;
+ *           };
+ *       };
+ *   };
+ *   &thermal {
+ *       nvmem-cells = <&devinfo_calib_cell>;
+ *       nvmem-cell-names = "calibration-data";
+ *   };
+ *
+ *   (Keep efuse@11c50000 and its compatible "mediatek,efuse" untouched:
+ *   mtk-socinfo also uses that efuse node at offsets 0x4c/0x60 to identify
+ *   the SoC. In our LK-direct bring-up with ATAG forwarding + devinfo nvmem
+ *   cell, SoC thermal zones read plausible ~37-39 C instead of ~16 C.)
+ *
+ * Note: dts/README.md and docs/DTS-POWER-THERMAL-CAMERA-PERIPHERALS.md contain
+ * the full explanation and troubleshooting steps.
+ */
+
+&auxadc {
+	status = "okay";
+};
+
+&thermal {
+	status = "okay";
+};

@@ -1,0 +1,31 @@
+diff --git a/drivers/power/supply/mt6357-gauge.c b/drivers/power/supply/mt6357-gauge.c
+index 12245ad18..1734ba554 100644
+--- a/drivers/power/supply/mt6357-gauge.c
++++ b/drivers/power/supply/mt6357-gauge.c
+@@ -1259,7 +1259,9 @@ static int mt6357_gauge_read_generic_status(struct mt6357_gauge *gauge, int *sta
+ 		}
+ 		mt6357_gauge_read_voltage(gauge, &vbat);
+ 		mt6357_gauge_read_current(gauge, &ibat);
+-		if (vbat >= 4340000 && ibat <= 50000 && ibat > -30000)
++		if (ibat < -30000)
++			*status = POWER_SUPPLY_STATUS_NOT_CHARGING;
++		else if (vbat >= 4340000 && ibat <= 50000)
+ 			*status = POWER_SUPPLY_STATUS_FULL;
+ 		else
+ 			*status = POWER_SUPPLY_STATUS_CHARGING;
+@@ -1371,6 +1373,7 @@ static int mt6357_gauge_get_property(struct power_supply *psy,
+ 		return mt6357_gauge_read_generic_capacity(gauge, psy->battery_info, &val->intval);
+ 	case POWER_SUPPLY_PROP_HEALTH:
+ 		return mt6357_gauge_read_generic_health(gauge, psy->battery_info, &val->intval);
++	case POWER_SUPPLY_PROP_CHARGE_FULL:
+ 	case POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN:
+ 		if (psy->battery_info && psy->battery_info->charge_full_design_uah > 0) {
+ 			val->intval = psy->battery_info->charge_full_design_uah;
+@@ -1438,6 +1441,7 @@ static const enum power_supply_property mt6357_gauge_generic_ocv_properties[] =
+ 	POWER_SUPPLY_PROP_STATUS,
+ 	POWER_SUPPLY_PROP_CAPACITY,
+ 	POWER_SUPPLY_PROP_HEALTH,
++	POWER_SUPPLY_PROP_CHARGE_FULL,
+ 	POWER_SUPPLY_PROP_CHARGE_FULL_DESIGN,
+ };
+ 

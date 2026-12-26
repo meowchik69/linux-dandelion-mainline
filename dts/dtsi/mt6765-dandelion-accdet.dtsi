@@ -1,0 +1,34 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * MT6357 ACCDET 3.5 mm headset detection for Xiaomi Redmi 9A (dandelion).
+ *
+ * Requires patch 0003-mt6357-accdet-extcon.patch (CONFIG_EXTCON_MT6357),
+ * which registers the "mt6357-accdet" MFD cell (with IRQ resources for
+ * "accdet_irq", "accdet_eint0", "accdet_eint1") in drivers/mfd/mt6397-core.c
+ * and provides drivers/extcon/mt6357-accdet.c.
+ *
+ * The node intentionally has no unit address and no reg property: it is a
+ * child of the MT6357 PMIC MFD node, and interrupts are obtained by name
+ * from the MFD cell resources (platform_get_irq_byname), not from DT IRQs.
+ */
+#include <dt-bindings/input/input.h>
+
+&mt6357_pmic {
+	pmic_accdet: pmic_accdet {
+		compatible = "mediatek,mt6357-accdet";
+		accdet-name = "mt63xx-accdet";
+		accdet-mic-vol = <0x06>;
+		accdet-plugout-debounce = <0x01>;
+		/* 1 = HEADSET_MODE_1 (ACC mode). */
+		accdet-mic-mode = <0x01>;
+		/*
+		 * pwm-width, pwm-thresh, fall-delay, rise-delay,
+		 * debounce0, debounce1, debounce3, debounce4 (stock MT6357 values).
+		 */
+		headset-mode-setting = <0x500 0x500 0x01 0x1f0 0x800 0x800 0x20 0x44>;
+		/* EINT0 trigger level for IRQF_TRIGGER_HIGH handler / EINT polarity base. */
+		headset-eint-level-pol = <0x08>;
+		/* Default EINT source is internal PMIC EINT0 (optional accdet-eint-id = <1> selects EINT1). */
+		status = "okay";
+	};
+};

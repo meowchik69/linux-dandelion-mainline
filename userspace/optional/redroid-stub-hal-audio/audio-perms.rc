@@ -1,0 +1,42 @@
+# AUDIO ALSA permissions for dandelion audio HAL (vendor.audio-hal runs as audioserver:audio).
+# Installed to /vendor/etc/init/periph-audio-perms.rc. No service restart performed here;
+# android.hardware.audio.service.rc already restarts audioserver on vendor.audio-hal restart.
+
+on boot
+    chown root audio /dev/snd/controlC0
+    chown root audio /dev/snd/pcmC0D0p
+    chown root audio /dev/snd/pcmC0D1p
+    chown root audio /dev/snd/pcmC0D2c
+    chown root audio /dev/snd/pcmC0D3c
+    chmod 0660 /dev/snd/controlC0
+    chmod 0660 /dev/snd/pcmC0D0p
+    chmod 0660 /dev/snd/pcmC0D1p
+    chmod 0660 /dev/snd/pcmC0D2c
+    chmod 0660 /dev/snd/pcmC0D3c
+    chmod 0444 /sys/class/extcon/extcon0/state
+
+on property:init.svc.vendor.audio-hal=running
+    chown root audio /dev/snd/controlC0
+    chown root audio /dev/snd/pcmC0D0p
+    chown root audio /dev/snd/pcmC0D1p
+    chown root audio /dev/snd/pcmC0D2c
+    chown root audio /dev/snd/pcmC0D3c
+    chmod 0660 /dev/snd/controlC0
+    chmod 0660 /dev/snd/pcmC0D0p
+    chmod 0660 /dev/snd/pcmC0D1p
+    chmod 0660 /dev/snd/pcmC0D2c
+    chmod 0660 /dev/snd/pcmC0D3c
+    chmod 0444 /sys/class/extcon/extcon0/state
+
+on property:sys.boot_completed=1
+    chown root audio /dev/snd/controlC0
+    chown root audio /dev/snd/pcmC0D0p
+    chown root audio /dev/snd/pcmC0D1p
+    chown root audio /dev/snd/pcmC0D2c
+    chown root audio /dev/snd/pcmC0D3c
+    chmod 0660 /dev/snd/controlC0
+    chmod 0660 /dev/snd/pcmC0D0p
+    chmod 0660 /dev/snd/pcmC0D1p
+    chmod 0660 /dev/snd/pcmC0D2c
+    chmod 0660 /dev/snd/pcmC0D3c
+    chmod 0444 /sys/class/extcon/extcon0/state

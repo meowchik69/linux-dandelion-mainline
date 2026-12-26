@@ -1,0 +1,41 @@
+// Soong build for optional/redroid-stub-hal-audio (Android 13) — STUB VENDOR ONLY, not for LineageOS.
+// Statically links tinyalsa into audio.primary.default.so; only links system base libs.
+cc_library_shared {
+    name: "audio.primary.default",
+    relative_install_path: "hw",
+    vendor: true,
+    srcs: [
+        "audio_hw.c",
+        "tinyalsa/pcm.c",
+        "tinyalsa/pcm_hw.c",
+        "tinyalsa/pcm_plugin.c",
+        "tinyalsa/mixer.c",
+        "tinyalsa/mixer_hw.c",
+        "tinyalsa/mixer_plugin.c",
+        "tinyalsa/snd_utils.c",
+    ],
+    local_include_dirs: [
+        "tinyalsa",
+        "tinyalsa/include",
+    ],
+    header_libs: [
+        "libaudio_system_headers",
+        "libhardware_headers",
+    ],
+    shared_libs: [
+        "liblog",
+        "libm",
+        "libdl",
+        "libc",
+    ],
+    cflags: [
+        "-Wall",
+        "-Wextra",
+        "-Wno-unused-parameter",
+        "-Wno-unused-variable",
+        "-Wno-unused-but-set-variable",
+        "-Wno-single-bit-bitfield-constant-conversion",
+        "-Wno-macro-redefined",
+        "-fvisibility=hidden",
+    ],
+}

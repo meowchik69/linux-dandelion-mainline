@@ -1,0 +1,104 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Base camera framework stack (CAMSYS clocks, MIPI CSI DPHYs, SENINF, CAMSV1)
+ * for Xiaomi Redmi 9A (dandelion).
+ *
+ * Scope: enables ONLY the upstream V4L2/media controller plumbing so that
+ * /dev/media0, /dev/video0 ("mtk-camsv-isp") and v4l-subdev nodes register and
+ * pass VIDIOC_QUERYCAP. It intentionally declares NO image sensor child nodes,
+ * NO camera I2C child nodes, and NO sensor endpoints on seninf inputs.
+ *
+ * Required kernel configs (verified already =y in maintainer's
+ * dandelion-android.config and dandelion-linux.config):
+ *   CONFIG_MEDIA_SUPPORT=y, CONFIG_MEDIA_CONTROLLER=y,
+ *   CONFIG_VIDEO_V4L2_SUBDEV_API=y, CONFIG_V4L2_FWNODE=y,
+ *   CONFIG_COMMON_CLK_MT6765_CAMSYS=y, CONFIG_PHY_MTK_MIPI_CSI_0_5=y,
+ *   CONFIG_MTK_SENINF30=y, CONFIG_MTK_CAMSV=y.
+ * For Phase-2 sensor/lens drivers (NOT enabled here): apply patch
+ * 0008-media-i2c-dandelion-cameras-and-lenses.patch and enable CONFIG_VIDEO_*.
+
+ * Graph topology and SENINF PHY-name constraints (critical, code-verified in
+ * drivers/media/platform/mediatek/isp/mtk_seninf.c):
+ *   - mt6765.dtsi wires seninf port@4 (source pad 4, mux 0) <-> camsv1 port@0
+ *     with remote-endpoint links (seninf_camsv1_endpoint <-> camsv1_endpoint).
+ *     That existing link is left byte-for-byte unchanged.
+ *   - seninf input ports are 0..3 and output ports 4..7 (nb_inputs=4,
+ *     nb_outputs=4). mtk_seninf_fwnode_parse() runs for ports 0..7 and, for
+ *     every port that has an <endpoint> child, calls:
+ *         devm_phy_get(dev, phy_names[port])
+ *     where phy_names = { "csi0", "csi1", "csi2", "csi0b" } (indexed by port).
+ *   - mt6765.dtsi sets seninf phys = <&mipi_csi0 PHY_TYPE_DPHY>, <&mipi_csi2>
+ *     and phy-names = "csi0", "csi2". Only "csi0" and "csi2" exist in phy-names!
+ *     Therefore adding a sensor endpoint to seninf port@1 or port@3 would make
+ *     devm_phy_get() fail to find "csi1" or "csi0b", causing the ENTIRE seninf
+ *     probe and async notifier registration to fail (losing /dev/video* and
+ *     /dev/v4l-subdev*). Only port@0 ("csi0") and port@2 ("csi2") are safe input
+ *     ports with the stock mt6765.dtsi phys/phy-names (see docs for Phase 2).
+ *   - Even on port@0/port@2, a sensor endpoint adds an async subdev to
+ *     seninf's v4l2_async notifier waiting_list. seninf's notifier only calls
+ *     .complete() (which registers /dev/v4l-subdev* and /dev/video*) once ALL
+ *     waiting endpoints have matched and bound a sensor subdev driver. If a
+ *     sensor driver is not loaded or probe fails (e.g. wrong model on that
+ *     slot returns -ENODEV), /dev/video0 disappears from the pipeline!
+ *     That is why this base fragment keeps seninf ports untouched: only
+ *     port@4's existing link to camsv1 participates in the notifier, which
+ *     completes immediately without any sensor.
+
+ * M4U IOMMU note (camsv1 iommus) — verified on #215 (LK boot with swiotlb=force):
+ *   Upstream mt6765.dtsi has camsv1 iommus = <&iommu M4U_PORT_CAM_SOC0>
+ *   (M4U larb3 port 12 CAM_SOC0) and maintainer's board DTS enables &iommu.
+ *   We keep upstream iommus unchanged: on U-Boot without swiotlb=force, m4u
+ *   probes normally and translates IMGO DMA (the upstream design).
+ *
+ *   What actually happens under LK "swiotlb=force" (observed on #215):
+ *   1. With swiotlb=force, m4u's own page-table allocations are forced through
+ *      SWIOTLB DMA mapping, which m4u cannot translate for itself -> m4u probe
+ *      fails with -ENOMEM ("Cannot accommodate DMA translation for IOMMU page
+ *      tables", "Failed to alloc io pgtable", "mtk-iommu ... failed with error -12").
+ *   2. smi_larb3 and camsv depend on the m4u/IOMMU topology; camsv link_larb
+ *      defers waiting for its dependencies. Because camsv's dependency chain
+ *      (m4u/larb3) never finishes probing, camsv waits until the kernel's
+ *      deferred_probe_timeout ("deferred probe timeout, ignoring dependency").
+ *   3. At that timeout, deferred probing proceeds without m4u. For MT6765
+ *      (mtk_camsv_mt6765_conf in drivers/media/platform/mediatek/isp/mtk_camsv_mt6765.c)
+ *      .needs_iommu is false (default-zero initializer; struct field exists in
+ *      mtk_camsv.h) and .dma_bits = 32. mtk_camsv_hw.c therefore skips the
+ *      -EPROBE_DEFER guard and calls dma_set_mask_and_coherent(DMA_BIT_MASK(32))
+ *      when !device_iommu_mapped(dev): camsv probes using 32-bit physical DMA
+ *      and VIDIOC_QUERYCAP succeeds.
+ *
+ *   Note on /delete-property/ iommus:
+ *   Deleting iommus on &camsv1 alone makes device_iommu_mapped(camsv1) false
+ *   immediately, but does NOT by itself eliminate the deferred-probe-timeout
+ *   wait if smi_larb3 (referenced by mediatek,larb = <&smi_larb3>) is still
+ *   blocked on a failed/unprobed m4u. It is harmless and documents the intent
+ *   for non-IOMMU operation:
+ *       &camsv1 {
+ *           /delete-property/ iommus;
+ *       };
+ *   On maintainer's U-Boot/uniLoader boot chain (no swiotlb=force), leave iommus
+ *   alone so m4u page tables allocate normally.
+ *   smi_larb3 (memory-controller@1a002000) has no "status" property in
+ *   mt6765.dtsi (defaults to okay) and is referenced by camsv1 via
+ *   mediatek,larb = <&smi_larb3>; it needs no status override here.
+ */
+
+&camsys {
+	status = "okay";
+};
+
+&mipi_csi0 {
+	status = "okay";
+};
+
+&mipi_csi2 {
+	status = "okay";
+};
+
+&seninf {
+	status = "okay";
+};
+
+&camsv1 {
+	status = "okay";
+};

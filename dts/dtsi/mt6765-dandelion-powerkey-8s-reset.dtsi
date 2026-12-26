@@ -1,0 +1,51 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * MT6357 PMIC power-key 8-second hardware reset for Redmi 9A (dandelion).
+ *
+ * Requires CONFIG_KEYBOARD_MTK_PMIC=y (already enabled in maintainer's
+ * dandelion-android.config / dandelion-linux.config). No extra kernel patch.
+ *
+ * Driver mapping (drivers/input/keyboard/mtk-pmic-keys.c, mt6357_regs):
+ *   - pmic_rst_reg    = MT6357_TOP_RST_MISC (PMIC register offset 0x14c)
+ *   - rst_lprst_mask  = GENMASK(13, 12)     (PWRKEY_RST_TD timeout select)
+ *   - PWRKEY_RST_EN   = BIT(9), HOMEKEY_RST_EN = BIT(8)
+ *
+ * power-off-time-sec is used by mtk-pmic-keys.c as the raw 2-bit PWRKEY_RST_TD
+ * encoding written into TOP_RST_MISC[13:12] (NOT a free-running seconds value):
+ *     <0> -> 8 s, <1> -> 11 s, <2> -> 14 s, <3> -> 5 s
+ * This matches stock 4.19 KPD config KPD_PMIC_LPRST_TD (Kconfig help:
+ * "0->8s, 1->11s, 2->14s, 3->5s", default 0).
+ *
+ * mediatek,long-press-mode (enum mtk_pmic_keys_lp_mode):
+ *     0 = LP_DISABLE (both PWRKEY_RST_EN and HOMEKEY_RST_EN cleared)
+ *     1 = LP_ONEKEY  (PWRKEY_RST_EN set, HOMEKEY_RST_EN cleared)
+ *     2 = LP_TWOKEY  (both PWRKEY_RST_EN and HOMEKEY_RST_EN set)
+ * LP_ONEKEY enables hardware reset on long-press of the power key ONLY (the
+ * PMIC home key does not trigger reset).
+ *
+ * Why this matters for bring-up: without LP reset enabled (LP_DISABLE clears
+ * the reset-enable bits), a hard kernel deadlock (e.g. where the display keeps
+ * scanning out the last frame and userspace is unresponsive) cannot be escaped
+ * by holding the power button, forcing a physical battery disconnect. With
+ * LP_ONEKEY + 8 s, the PMIC resets the board autonomously in hardware just like
+ * stock 4.19 (stock enables ONEKEY_REBOOT with PMIC_RG_PWRKEY_RST_EN=1,
+ * PMIC_RG_HOMEKEY_RST_EN=0, PMIC_RG_PWRKEY_RST_TD=0 in normal and other modes).
+ *
+ * WARNING: an 8 s power-button hold triggers an IMMEDIATE PMIC HARDWARE RESET
+ * with NO graceful Linux userspace shutdown, unmount, or Android power-off dialog
+ * (identical to stock 4.19 behavior). Unsaved data may be lost; filesystems may
+ * need journal recovery on the next boot.
+ *
+ * This merges properties into the existing "keys" child of &mt6357_pmic from
+ * mt6357.dtsi without adding, removing, or reordering child nodes; key-power
+ * (KEY_POWER, wakeup-source) and key-home (KEY_HOME, wakeup-source) remain
+ * unchanged and in their original order (mtk-pmic-keys.c binds child index 0 to
+ * the "powerkey" IRQ and index 1 to "homekey", so child order is critical).
+ */
+
+&mt6357_pmic {
+	keys {
+		power-off-time-sec = <0>;
+		mediatek,long-press-mode = <1>;
+	};
+};

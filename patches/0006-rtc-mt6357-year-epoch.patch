@@ -1,0 +1,107 @@
+diff --git a/drivers/rtc/rtc-mt6397.c b/drivers/rtc/rtc-mt6397.c
+index a482af531..dfff08b98 100644
+--- a/drivers/rtc/rtc-mt6397.c
++++ b/drivers/rtc/rtc-mt6397.c
+@@ -199,6 +199,12 @@ static int mtk_rtc_read_time(struct device *dev, struct rtc_time *tm)
+ 	/* HW register start mon/wday from one, but tm_mon/tm_wday start from zero. */
+ 	tm->tm_mon--;
+ 	tm->tm_wday--;
++	if (rtc->year_offset) {
++		tm->tm_year = (tm->tm_year & RTC_TC_YEA_MASK) + rtc->year_offset;
++		/* The vendor driver does not program the weekday register. */
++		if (!rtc_valid_tm(tm))
++			rtc_time64_to_tm(rtc_tm_to_time64(tm), tm);
++	}
+ 
+ exit:
+ 	return ret;
+@@ -207,9 +213,18 @@ static int mtk_rtc_read_time(struct device *dev, struct rtc_time *tm)
+ static int mtk_rtc_set_time(struct device *dev, struct rtc_time *tm)
+ {
+ 	struct mt6397_rtc *rtc = dev_get_drvdata(dev);
++	struct rtc_time hw;
+ 	int ret;
+ 	u16 data[RTC_OFFSET_COUNT];
+ 
++	if (rtc->year_offset) {
++		hw = *tm;
++		hw.tm_year -= rtc->year_offset;
++		if ((unsigned int)hw.tm_year > RTC_TC_YEA_MASK)
++			return -ERANGE;
++		tm = &hw;
++	}
++
+ 	tm->tm_mon++;
+ 	tm->tm_wday++;
+ 
+@@ -265,7 +280,7 @@ static int mtk_rtc_read_alarm(struct device *dev, struct rtc_wkalrm *alm)
+ 	tm->tm_hour = data[RTC_OFFSET_HOUR] & RTC_AL_HOU_MASK;
+ 	tm->tm_mday = data[RTC_OFFSET_DOM] & RTC_AL_DOM_MASK;
+ 	tm->tm_mon = data[RTC_OFFSET_MTH] & RTC_AL_MTH_MASK;
+-	tm->tm_year = data[RTC_OFFSET_YEAR] & RTC_AL_YEA_MASK;
++	tm->tm_year = (data[RTC_OFFSET_YEAR] & RTC_AL_YEA_MASK) + rtc->year_offset;
+ 
+ 	tm->tm_mon--;
+ 
+@@ -279,9 +294,18 @@ static int mtk_rtc_set_alarm(struct device *dev, struct rtc_wkalrm *alm)
+ {
+ 	struct rtc_time *tm = &alm->time;
+ 	struct mt6397_rtc *rtc = dev_get_drvdata(dev);
++	struct rtc_time hw;
+ 	int ret;
+ 	u16 data[RTC_OFFSET_COUNT];
+ 
++	if (rtc->year_offset) {
++		hw = *tm;
++		hw.tm_year -= rtc->year_offset;
++		if (alm->enabled && (unsigned int)hw.tm_year > RTC_AL_YEA_MASK)
++			return -ERANGE;
++		tm = &hw;
++	}
++
+ 	tm->tm_mon++;
+ 
+ 	mutex_lock(&rtc->lock);
+@@ -393,10 +417,18 @@ static int mtk_rtc_probe(struct platform_device *pdev)
+ 	device_init_wakeup(&pdev->dev, true);
+ 
+ 	rtc->rtc_dev->ops = &mtk_rtc_ops;
+-	rtc->rtc_dev->range_min = RTC_TIMESTAMP_BEGIN_1900;
+-	rtc->rtc_dev->range_max = mktime64(2027, 12, 31, 23, 59, 59);
+-	rtc->rtc_dev->start_secs = mktime64(1968, 1, 2, 0, 0, 0);
+-	rtc->rtc_dev->set_start_time = true;
++	if (of_machine_is_compatible("xiaomi,dandelion") &&
++	    of_device_is_compatible(pdev->dev.of_node, "mediatek,mt6357-rtc")) {
++		/* Firmware counts calendar years from 1968, not a sliding RTC range. */
++		rtc->year_offset = 1968 - 1900;
++		rtc->rtc_dev->range_min = 0;
++		rtc->rtc_dev->range_max = mktime64(2095, 12, 31, 23, 59, 59);
++	} else {
++		rtc->rtc_dev->range_min = RTC_TIMESTAMP_BEGIN_1900;
++		rtc->rtc_dev->range_max = mktime64(2027, 12, 31, 23, 59, 59);
++		rtc->rtc_dev->start_secs = mktime64(1968, 1, 2, 0, 0, 0);
++		rtc->rtc_dev->set_start_time = true;
++	}
+ 
+ 	ret = devm_rtc_register_device(rtc->rtc_dev);
+ 	if (ret)
+diff --git a/include/linux/mfd/mt6397/rtc.h b/include/linux/mfd/mt6397/rtc.h
+index e261e087f..97119d26f 100644
+--- a/include/linux/mfd/mt6397/rtc.h
++++ b/include/linux/mfd/mt6397/rtc.h
+@@ -37,6 +37,7 @@
+ 
+ #define RTC_TC_SEC             0x000a
+ #define RTC_TC_MTH_MASK        0x000f
++#define RTC_TC_YEA_MASK        0x007f
+ /* Min, Hour, Dom... register offset to RTC_TC_SEC */
+ #define RTC_OFFSET_SEC         0
+ #define RTC_OFFSET_MIN         1
+@@ -77,6 +78,7 @@ struct mt6397_rtc {
+ 	int                     irq;
+ 	u32                     addr_base;
+ 	const struct mtk_rtc_data *data;
++	u8                      year_offset;
+ };
+ 
+ #endif /* _LINUX_MFD_MT6397_RTC_H_ */

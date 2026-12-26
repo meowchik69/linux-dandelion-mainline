@@ -71,3 +71,17 @@ Place these in `/lib/firmware/` (Linux) or `/vendor/firmware/` (Android):
 | `drivers/touchscreen/` | `novatek-nt36525-spi.c` |
 | `configs/` | `dandelion-linux.config` (`CONFIG_DRM_POWERVR=m`) and `dandelion-android.config` (`CONFIG_DRM_POWERVR=y`) |
 | `scripts/apply-and-build.sh` | Automated patch + build script |
+
+## Optional Peripheral Parity Extensions (PR)
+
+Additive peripheral drivers, bug fixes and DTS fragments for dandelion (`patches/0003`–`0008`, `dts/dtsi/`, `configs/ucm2/`, `userspace/`). The default build and original `mt6762g-xiaomi-dandelion.dts` are unchanged; to build with the parity extras:
+
+```bash
+# Opt-in parity build (separate -parity DTB generated, original DTS untouched):
+./scripts/apply-and-build.sh android --with-parity --with-accdet
+
+# Only on boards whose i2c5 ACKs TI BQ25601 at 0x6b (6 GB SKU; check with `i2cdetect -y -r 5` first):
+./scripts/apply-and-build.sh android --with-parity --with-accdet --with-charger-bq25601
+```
+
+See `docs/DTS-PARITY-OVERVIEW.md`, `dts/dtsi/README.md`, and `docs/CONNECTIVITY-USB-ALSA-HAL-NOTES.md` for full details, charger SKU warnings, camera bring-up status and userspace tools.

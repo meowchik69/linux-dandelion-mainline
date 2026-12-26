@@ -1,0 +1,110 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * SoC I2C buses (i2c0, i2c1, i2c3) and SoC AUXADC for Phase-1 sensor bring-up
+ * on Xiaomi Redmi 9A (dandelion, MT6765/MT6762).
+ *
+ * No sensor child nodes are declared on purpose: sensor part numbers, exact
+ * buses/addresses and interrupt lines are not confirmed per SKU. Stock uses
+ * SCP NanoHub sensors-1.0 with auto-detection (SC7A20/BMA2x2/MiraMEMS candidates
+ * for accelerometer, STK3x3x for ALS/proximity at 0x48, BMP280 candidates at
+ * 0x76/0x77) and does not list AP sensor DT nodes. Bring up Phase 1 by scanning
+ * ACKs and reading chip-ID registers read-only FIRST, then add a DT child node
+ * only for an ID-confirmed mainline IIO device.
+ *
+ * Buses enabled (pins/pinmux verified against stock scl-gpio-id/sda-gpio-id and
+ * pinctrl-mtk-mt6765.h func 1; verified working on live hardware):
+ *   i2c0 (i2c@11007000): SCL = GPIO83 (PINMUX_GPIO83__FUNC_SCL0),
+ *                        SDA = GPIO82 (PINMUX_GPIO82__FUNC_SDA0)
+ *   i2c1 (i2c@11008000): SCL = GPIO84 (PINMUX_GPIO84__FUNC_SCL1),
+ *                        SDA = GPIO81 (PINMUX_GPIO81__FUNC_SDA1)
+ *   i2c3 (i2c@1100f000): SCL = GPIO50 (PINMUX_GPIO50__FUNC_SCL3),
+ *                        SDA = GPIO51 (PINMUX_GPIO51__FUNC_SDA3)
+ * mt6765.dtsi does not provide pinctrl-0/pinctrl-names for i2c0/i2c1/i2c3, so
+ * the pin groups must be defined here (merging into &pio without touching any
+ * pre-existing pin groups). Open-drain is the i2c-mt65xx default when
+ * "mediatek,use-push-pull" is absent. 100 kHz is a conservative bring-up rate.
+ *
+ * "mediatek,secure-id" and ATF channel setup:
+ *   - i2c0 and i2c1 have no "mediatek,secure-id" in mt6765.dtsi (ch_offset = 0,
+ *     direct bank0 access, no ATF SMC — same mode as i2c5).
+ *   - i2c3 keeps its inherited "mediatek,secure-id = <3>" from mt6765.dtsi
+ *     (i2c-mt65xx issues MTK_SIP_I2C_CONTROL SMC for multi-DMA channel 3).
+ *     Verified working on real hardware: ATF accepted the SMC and i2c3 probed
+ *     cleanly. Do NOT drop it unless dmesg shows "firmware rejected channel
+ *     setup" (-EIO) on a different firmware build.
+ *
+ * NON-SENSOR ACKs to exclude during scans:
+ *   - i2c3: 0x50 and 0x57 are external LP4X/LP4 buck voltage regulators
+ *     (ext_buck_lp4x / ext_buck_lp4 templates in stock DT) — POWER REGULATORS,
+ *     NOT sensors! Do not bind sensor drivers to them. (Both ACKed in our
+ *     live scan.) Other stock templates on i2c3 (NFC 0x27/0x08, amp 0x34) are
+ *     also not motion/light sensors.
+ *   - Avoid SMBUS_QUICK for scans on MT6765: mt6765_i2c_quirks sets
+ *     I2C_AQ_NO_ZERO_LEN, so I2C_FUNC_SMBUS_QUICK is masked off and plain
+ *     `i2cdetect -y N` (quick) fails or misbehaves. Use `i2cdetect -y -r N`
+ *     (1-byte read) or an equivalent single-message 1-byte read probe.
+ *   - Adapter numbering: mt6765.dtsi defines i2c0..i2c6 aliases, so enabled
+ *     buses take their hardware index (/dev/i2c-0 for i2c0, /dev/i2c-1 for
+ *     i2c1, /dev/i2c-3 for i2c3, /dev/i2c-5 for i2c5). Still check each
+ *     adapter's of_node under /sys/class/i2c-adapter/ before probing if extra
+ *     overlays or DTBOs add or renumber I2C controllers.
+ *
+ * Also enables &auxadc (SoC AUXADC at auxadc@11001000, compatible
+ * "mediatek,mt6765-auxadc", driver mt6577_auxadc.c): required by &thermal
+ * (mediatek,auxadc = <&auxadc>) and useful for board voltage channels.
+ * Requires CONFIG_MEDIATEK_MT6577_AUXADC=y (already =y in maintainer configs),
+ * CONFIG_I2C_MT65XX=y, CONFIG_I2C_CHARDEV=y (already =y in maintainer configs).
+ * No new kernel patches are needed for these buses/controllers themselves.
+ */
+#include <dt-bindings/pinctrl/mediatek,mt6765-pinfunc.h>
+
+&pio {
+	i2c0_pins: i2c0-pins {
+		pins-bus {
+			pinmux = <PINMUX_GPIO83__FUNC_SCL0>,
+				 <PINMUX_GPIO82__FUNC_SDA0>;
+			input-enable;
+		};
+	};
+
+	i2c1_pins: i2c1-pins {
+		pins-bus {
+			pinmux = <PINMUX_GPIO84__FUNC_SCL1>,
+				 <PINMUX_GPIO81__FUNC_SDA1>;
+			input-enable;
+		};
+	};
+
+	i2c3_pins: i2c3-pins {
+		pins-bus {
+			pinmux = <PINMUX_GPIO50__FUNC_SCL3>,
+				 <PINMUX_GPIO51__FUNC_SDA3>;
+			input-enable;
+		};
+	};
+};
+
+&auxadc {
+	status = "okay";
+};
+
+&i2c0 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c0_pins>;
+	clock-frequency = <100000>;
+	status = "okay";
+};
+
+&i2c1 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c1_pins>;
+	clock-frequency = <100000>;
+	status = "okay";
+};
+
+&i2c3 {
+	pinctrl-names = "default";
+	pinctrl-0 = <&i2c3_pins>;
+	clock-frequency = <100000>;
+	status = "okay";
+};

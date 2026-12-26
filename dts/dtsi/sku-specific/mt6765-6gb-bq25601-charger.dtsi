@@ -1,0 +1,105 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * ============================================================================
+ * WARNING: FOR 6 GB MT6765 REDMI 9A SKU ONLY (verified TI BQ25601 on i2c5 0x6b)!
+ * Maintainer's 2 GB MT6762G board uses an SGM41513 charger at 7-bit I2C 0x1a.
+ * Charger IC varies by Redmi 9A batch/SKU (both SGM41513 @ 0x1a and TI BQ25601
+ * @ 0x6b exist in the field). DO NOT apply this fragment on SGM41513 hardware:
+ * writing BQ25601 registers to an SGM41513 is unsafe. Confirm on the target
+ * device first with a read-only 1-byte scan (use -r; plain quick `i2cdetect -y`
+ * fails with -EOPNOTSUPP on MT6765 due to I2C_AQ_NO_ZERO_LEN):
+ *     i2cdetect -y -r 5    # must show ACK at 0x6b, not 0x1a
+ * On our 6 GB board 0x6b ACKed and 0x1a returned -EREMOTEIO / NACK (and stock
+ * 4.19 read BQ25601 part_no=2).
+ *
+ * Node ownership / coexistence:
+ * This fragment adds its OWN labeled child `bq25601_charger: charger@6b` under
+ * &i2c5; it does NOT merge into or overwrite any other charger node (e.g. an
+ * SGM41513 child at 0x1a or a differently labeled charger child). If your board
+ * DTS later gains another charger node for a different SKU, enable ONLY ONE
+ * charger node matching the IC physically present on i2c5 (leave the other
+ * status = "disabled" or omitted) — never enable two charger drivers on the
+ * same physical I2C bus expecting to charge the same battery.
+ * ============================================================================
+ *
+ * Requires:
+ *   - CONFIG_CHARGER_BQ256XX=y (NOT enabled in maintainer's
+ *     dandelion-android.config / dandelion-linux.config — must be enabled).
+ *   - Patch 0005-bq256xx-fix-health-init-and-cv.patch (HEALTH uses chrg_fault
+ *     instead of chrg_stat, safe battery-info handling and DT-driven
+ *     VREG/ICHG/IPRECHG/ITERM init, optional "ti,no-battery-psy" property).
+ *   - Patch 0007-mt6357-gauge-not-charging-and-charge-full.patch on top of
+ *     maintainer's 0001 gauge support (recommended for consistent status and
+ *     charge_full reporting when the battery is discharging on VBUS).
+ *
+ * &i2c5 is already status="okay" in maintainer's mt6762g-xiaomi-dandelion.dts
+ * (100 kHz, i2c5_pins GPIO48/49). The charger has no IRQ GPIO wired in DT (4.19
+ * also used polling); bq256xx supports IRQ-less polling and refreshes state on
+ * property reads and USB notifier events.
+ *
+ * input-voltage-limit-microvolt = <4200000> (VINDPM = 4.2 V, exact 100 mV step
+ * from the 3.9 V offset): stock DT used 4.6 V, but on a PC USB host port with
+ * measured VBUS ~4.588 V, a 4.6 V VINDPM threshold caused continuous input DPM
+ * foldback and battery discharge (-83.6 mA). Lowering VINDPM to 4.2 V reduced
+ * discharge to -23.2 mA immediately and allowed the pack to charge to Full
+ * termination (~4.375 V) in live testing.
+ *
+ * input-current-limit-microamp = <500000> (500 mA) is the conservative USB host
+ * safe default (matches stock usb-ilim=500 mA) because BC1.2 automatic DCP/CDP
+ * current-limit switching is not wired here (BQ25601 has has_usb_detect=false in
+ * upstream bq256xx). On a known wall adapter the limit can be raised at runtime
+ * via /sys/class/power_supply/bq256xx-charger/input_current_limit, or in DT if
+ * appropriate for the target board.
+ *
+ * ti,no-battery-psy; prevents bq256xx from registering its secondary 2-property
+ * "bq256xx-battery" (type=Battery) power_supply, leaving MT6357's gauge
+ * ("mt6357-battery", registered by mt6357-gauge.c) as the single Battery psy so
+ * Android healthd / BatteryService cannot bind to an empty pseudo-battery.
+ *
+ * ti,watchdog-timeout-ms = <0> disables the BQ25601 I2C watchdog so charging does
+ * not halt when no userspace daemon periodically pets the watchdog.
+ *
+ * Battery charge limits belong on the simple-battery node (&dandelion_pack,
+ * /battery), NOT on the PMIC gauge node: power_supply_get_battery_info() reads
+ * them via the charger's "monitored-battery" phandle from the "simple-battery"
+ * compatible node. They also supply battery_info for maintainer's 0001 gauge
+ * OCV capacity/health model (which also uses ocv-capacity-table-0 and the
+ * existing charge-full-design-microamp-hours = <5000000> on dandelion_pack).
+ */
+
+&i2c5 {
+	bq25601_charger: charger@6b {
+		compatible = "ti,bq25601";
+		reg = <0x6b>;
+		status = "okay";
+		monitored-battery = <&dandelion_pack>;
+		input-voltage-limit-microvolt = <4200000>;
+		input-current-limit-microamp = <500000>;
+		ti,no-battery-psy;
+		ti,watchdog-timeout-ms = <0>;
+	};
+};
+
+&dandelion_pack {
+	constant-charge-current-max-microamp = <1500000>;
+	constant-charge-voltage-max-microvolt = <4400000>;
+	precharge-current-microamp = <180000>;
+	charge-term-current-microamp = <240000>;
+};
+
+/*
+ * CRITICAL ANTI-PATTERN — NEVER DO THIS:
+ *   &dandelion_battery {  (the PMIC "gauge" node)
+ *       power-supplies = <&charger>;   // DO NOT ADD!
+ *   };
+ *
+ * Why: mt6357_gauge_init_status() in drivers/power/supply/mt6357-gauge.c handles
+ * "power-supplies" by calling of_find_device_by_node() and then requires a
+ * platform_device via devm_power_supply_get_by_parent(). of_find_device_by_node()
+ * searches ONLY platform_bus_type; an I2C charger is an i2c_client, so
+ * of_find_device_by_node() returns NULL and mt6357_gauge_init_status() returns
+ * -EPROBE_DEFER forever. The gauge never binds and "mt6357-battery" disappears
+ * from /sys/class/power_supply/. The gauge already locates its battery profile
+ * via "monitored-battery" and VBUS via its VCDT io-channel; leave gauge's
+ * properties untouched.
+ */
