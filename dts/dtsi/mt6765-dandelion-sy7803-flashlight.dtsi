@@ -1,0 +1,32 @@
+// SPDX-License-Identifier: GPL-2.0
+/*
+ * Silergy SY7803 GPIO-controlled torch/strobe flashlight for Redmi 9A (dandelion).
+ *
+ * Pure GPIO device (no I2C): hwce (torch) = GPIO150, hwen (flash/strobe) = GPIO151,
+ * both active-high from the stock DTBO. The driver registers flat led_classdev /
+ * led_classdev_flash devices named "sy7803:torch" and "sy7803:flash" directly
+ * from this platform node (no child LED nodes or DT label property are used).
+ *
+ * Requires patch 0004-leds-sy7803-gpio-flashlight.patch
+ * (CONFIG_LEDS_SY7803_GPIO). Compatible "silergy,sy7803-gpio" is purpose-specific
+ * and does not bind the in-tree SY7802 I2C charge-pump driver ("silergy,sy7802",
+ * which must not be enabled for this GPIO-only SY7803 chip).
+ *
+ * Safety behavior of the driver:
+ *   - Both GPIOs driven low (off) before LED registration; default brightness 0.
+ *   - Torch and strobe are mutually exclusive; torch max_brightness is 1.
+ *   - Strobe has a hard delayed_work timeout (clamped to 10..200 ms by DT;
+ *     default 200 ms, initial timeout 100 ms) that forces the pin low even if
+ *     userspace never issues a follow-up off command.
+ */
+#include <dt-bindings/gpio/gpio.h>
+
+/ {
+	flash-sy7803 {
+		compatible = "silergy,sy7803-gpio";
+		torch-gpios = <&pio 150 GPIO_ACTIVE_HIGH>;
+		flash-gpios = <&pio 151 GPIO_ACTIVE_HIGH>;
+		max-flash-timeout-ms = <200>;
+		status = "okay";
+	};
+};

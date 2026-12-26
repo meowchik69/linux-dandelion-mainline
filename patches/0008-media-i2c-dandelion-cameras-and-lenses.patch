@@ -1,0 +1,5514 @@
+diff --git a/drivers/media/i2c/Kconfig b/drivers/media/i2c/Kconfig
+index 5c52007f9..1d6a1ad0c 100644
+--- a/drivers/media/i2c/Kconfig
++++ b/drivers/media/i2c/Kconfig
+@@ -868,6 +868,56 @@ config VIDEO_VGXY61
+ 	  This is a Video4Linux2 sensor driver for the ST VGXY61
+ 	  camera sensor.
+ 
++config VIDEO_HI1337
++	tristate "Hynix HI1337 camera sensor support"
++	depends on I2C && VIDEO_DEV && OF
++	select V4L2_FWNODE
++	select VIDEO_V4L2_SUBDEV_API
++	help
++	  Hynix HI1337 RAW10 sensor (Redmi 9A main) V4L2 subdev driver ported from
++	  MediaTek 4.19 dandelion imgsensor.
++	  Uses standard regulator/clock/gpio consumers and V4L2 controls.
++
++config VIDEO_GC5035
++	tristate "GalaxyCore GC5035 camera sensor support"
++	depends on I2C && VIDEO_DEV && OF
++	select V4L2_FWNODE
++	select VIDEO_V4L2_SUBDEV_API
++	help
++	  GalaxyCore GC5035 RAW10 sensor (Redmi 9A front) V4L2 subdev driver ported
++	  from MediaTek 4.19 dandelion imgsensor.
++	  Uses standard regulator/clock/gpio consumers and V4L2 controls.
++
++config VIDEO_HI259
++	tristate "Hynix HI259 camera sensor support"
++	depends on I2C && VIDEO_DEV && OF
++	select V4L2_FWNODE
++	select VIDEO_V4L2_SUBDEV_API
++	help
++	  Hynix HI259 RAW10 macro sensor (Redmi 9A macro) V4L2 subdev driver ported
++	  from MediaTek 4.19 dandelion imgsensor.
++	  Uses standard regulator/clock/gpio consumers and V4L2 controls.
++
++config VIDEO_OV02B
++	tristate "OmniVision OV02B camera sensor support"
++	depends on I2C && VIDEO_DEV && OF
++	select V4L2_FWNODE
++	select VIDEO_V4L2_SUBDEV_API
++	help
++	  OmniVision OV02B depth sensor (Redmi 9A depth) V4L2 subdev driver ported from
++	  MediaTek 4.19 dandelion imgsensor.
++	  Uses standard regulator/clock/gpio consumers and V4L2 controls.
++
++config VIDEO_GC02M1
++	tristate "GalaxyCore GC02M1 camera sensor support"
++	depends on I2C && VIDEO_DEV && OF
++	select V4L2_FWNODE
++	select VIDEO_V4L2_SUBDEV_API
++	help
++	  GalaxyCore GC02M1 depth sensor (Redmi 9A depth) V4L2 subdev driver ported
++	  from MediaTek 4.19 dandelion imgsensor.
++	  Uses standard regulator/clock/gpio consumers and V4L2 controls.
++
+ source "drivers/media/i2c/ccs/Kconfig"
+ source "drivers/media/i2c/et8ek8/Kconfig"
+ 
+@@ -949,6 +999,26 @@ config VIDEO_DW9807_VCM
+ 	  capability. This is designed for linear control of
+ 	  voice coil motors, controlled via I2C serial interface.
+ 
++config VIDEO_CN3927AF
++	tristate "CN3927AF lens voice coil support (with EDLC)"
++	depends on I2C && VIDEO_DEV
++	select VIDEO_V4L2_SUBDEV_API
++	select MEDIA_CONTROLLER
++	help
++	  V4L2 subdev driver for CN3927AF (7-bit I2C 0x0c) with EDLC sequence
++	  before first position write after open. Only binds specific
++	  compatible "mediatek,cn3927af" after SKU verification.
++
++config VIDEO_GT9769AF
++	tristate "GT9769AF lens voice coil support"
++	depends on I2C && VIDEO_DEV
++	select VIDEO_V4L2_SUBDEV_API
++	select MEDIA_CONTROLLER
++	help
++	  V4L2 subdev driver for GT9769AF (7-bit I2C 0x0c) using 3-byte register
++	  write protocol and AAC4 init sequence. Only binds specific
++	  compatible "mediatek,gt9769af" after SKU verification.
++
+ endif
+ 
+ menu "Flash devices"
+diff --git a/drivers/media/i2c/Makefile b/drivers/media/i2c/Makefile
+index d04bd5724..95b278300 100644
+--- a/drivers/media/i2c/Makefile
++++ b/drivers/media/i2c/Makefile
+@@ -25,6 +25,7 @@ obj-$(CONFIG_VIDEO_BT856) += bt856.o
+ obj-$(CONFIG_VIDEO_BT866) += bt866.o
+ obj-$(CONFIG_VIDEO_CCS) += ccs/
+ obj-$(CONFIG_VIDEO_CCS_PLL) += ccs-pll.o
++obj-$(CONFIG_VIDEO_CN3927AF) += cn3927af.o
+ obj-$(CONFIG_VIDEO_CS3308) += cs3308.o
+ obj-$(CONFIG_VIDEO_CS5345) += cs5345.o
+ obj-$(CONFIG_VIDEO_CS53L32A) += cs53l32a.o
+@@ -37,11 +38,16 @@ obj-$(CONFIG_VIDEO_DW9719) += dw9719.o
+ obj-$(CONFIG_VIDEO_DW9768) += dw9768.o
+ obj-$(CONFIG_VIDEO_DW9807_VCM) += dw9807-vcm.o
+ obj-$(CONFIG_VIDEO_ET8EK8) += et8ek8/
++obj-$(CONFIG_VIDEO_GC02M1) += gc02m1.o
+ obj-$(CONFIG_VIDEO_GC0308) += gc0308.o
+ obj-$(CONFIG_VIDEO_GC0310) += gc0310.o
+ obj-$(CONFIG_VIDEO_GC05A2) += gc05a2.o
+ obj-$(CONFIG_VIDEO_GC08A3) += gc08a3.o
+ obj-$(CONFIG_VIDEO_GC2145) += gc2145.o
++obj-$(CONFIG_VIDEO_GC5035) += gc5035.o
++obj-$(CONFIG_VIDEO_GT9769AF) += gt9769af.o
++obj-$(CONFIG_VIDEO_HI1337) += hi1337.o
++obj-$(CONFIG_VIDEO_HI259) += hi259.o
+ obj-$(CONFIG_VIDEO_HI556) += hi556.o
+ obj-$(CONFIG_VIDEO_HI846) += hi846.o
+ obj-$(CONFIG_VIDEO_HI847) += hi847.o
+@@ -89,6 +95,7 @@ obj-$(CONFIG_VIDEO_OG0VE1B) += og0ve1b.o
+ obj-$(CONFIG_VIDEO_OS05B10) += os05b10.o
+ obj-$(CONFIG_VIDEO_OV01A10) += ov01a10.o
+ obj-$(CONFIG_VIDEO_OV02A10) += ov02a10.o
++obj-$(CONFIG_VIDEO_OV02B) += ov02b.o
+ obj-$(CONFIG_VIDEO_OV02C10) += ov02c10.o
+ obj-$(CONFIG_VIDEO_OV02E10) += ov02e10.o
+ obj-$(CONFIG_VIDEO_OV08D10) += ov08d10.o
+diff --git a/drivers/media/i2c/cn3927af.c b/drivers/media/i2c/cn3927af.c
+new file mode 100644
+index 000000000..86a9dff3e
+--- /dev/null
++++ b/drivers/media/i2c/cn3927af.c
+@@ -0,0 +1,298 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Mainline V4L2 subdev driver for the CN3927AF camera voice coil motor.
++ *
++ * Protocol and open/first-move sequence derived from MT6765 dandelion stock
++ * 4.19 vendor driver (drivers/misc/mediatek/lens/main/common/cn3927af/CN3927AF.c):
++ *   - 7-bit I2C address 0x0c (vendor macro AF_I2C_SLAVE_ADDR = 0x18 shifted >>1)
++ *   - Position DAC write: 2 bytes { val >> 4, (val & 0xf) << 4 } for 0..1023
++ *     (equivalent to cpu_to_be16(val << 4)).
++ *   - On the FIRST move after open (vendor "*g_pAF_Opened == 1"), vendor calls
++ *     s4AF_edlc_mode() BEFORE moving, writing 6 raw big-endian 16-bit words:
++ *       0x8000, 0x0000, 0xECA3, 0xA114, 0xF2F0, 0xDC51
++ *     then reads back the initial DAC position before writing the target.
++ *     Mainline drivers/dw9714.c uses the same DAC word layout but omits the
++ *     EDLC sequence, which is why dw9714 is NOT drop-in compatible with CN3927AF.
++ *
++ * Compatible is deliberately "mediatek,cn3927af" (NOT the generic dandelion
++ * "mediatek,camera_main_af" node) so this driver only binds after confirming
++ * the camera module SKU carries a CN3927AF VCM. Supply: "vldo28" ("vldo28-supply"
++ * or "vcc-supply") = AF regulator ldo-vldo28 (2.8-3.0V on MT6765 PMIC).
++ */
++
++#include <linux/delay.h>
++#include <linux/i2c.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/pm_runtime.h>
++#include <linux/regulator/consumer.h>
++#include <media/v4l2-ctrls.h>
++#include <media/v4l2-device.h>
++#include <media/v4l2-event.h>
++
++#define CN3927AF_NAME		"cn3927af"
++#define CN3927AF_MAX_POS	1023
++#define CN3927AF_STEP		1
++
++static const u16 cn3927af_edlc_seq[] = {
++	0x8000, 0x0000, 0xeca3, 0xa114, 0xf2f0, 0xdc51,
++};
++
++struct cn3927af_device {
++	struct i2c_client *client;
++	struct v4l2_ctrl_handler ctrls;
++	struct v4l2_subdev sd;
++	struct regulator *vldo28;
++	struct mutex lock;
++	u16 current_pos;
++	bool needs_edlc;
++	bool powered;
++};
++
++static inline struct cn3927af_device *sd_to_cn3927af(struct v4l2_subdev *sd)
++{
++	return container_of(sd, struct cn3927af_device, sd);
++}
++
++static int cn3927af_write_raw16(struct i2c_client *client, u16 word)
++{
++	__be16 be = cpu_to_be16(word);
++	int ret = i2c_master_send(client, (const char *)&be, sizeof(be));
++
++	return ret == sizeof(be) ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int cn3927af_write_pos_word(struct i2c_client *client, u16 pos)
++{
++	__be16 be = cpu_to_be16(pos << 4);
++	int ret = i2c_master_send(client, (const char *)&be, sizeof(be));
++
++	return ret == sizeof(be) ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int cn3927af_edlc_mode(struct cn3927af_device *priv)
++{
++	unsigned int i;
++	int ret;
++
++	for (i = 0; i < ARRAY_SIZE(cn3927af_edlc_seq); i++) {
++		ret = cn3927af_write_raw16(priv->client, cn3927af_edlc_seq[i]);
++		if (ret)
++			return ret;
++	}
++	return 0;
++}
++
++static int cn3927af_move(struct cn3927af_device *priv, u16 target)
++{
++	int ret;
++
++	if (target > CN3927AF_MAX_POS)
++		return -EINVAL;
++
++	if (priv->needs_edlc) {
++		ret = cn3927af_edlc_mode(priv);
++		if (ret)
++			return ret;
++		priv->needs_edlc = false;
++	}
++
++	ret = cn3927af_write_pos_word(priv->client, target);
++	if (ret)
++		return ret;
++
++	priv->current_pos = target;
++	return 0;
++}
++
++static int cn3927af_set_ctrl(struct v4l2_ctrl *ctrl)
++{
++	struct cn3927af_device *priv =
++		container_of(ctrl->handler, struct cn3927af_device, ctrls);
++	int ret;
++
++	mutex_lock(&priv->lock);
++	if (ctrl->id == V4L2_CID_FOCUS_ABSOLUTE)
++		ret = cn3927af_move(priv, ctrl->val);
++	else
++		ret = -EINVAL;
++	mutex_unlock(&priv->lock);
++
++	return ret;
++}
++
++static const struct v4l2_ctrl_ops cn3927af_ctrl_ops = {
++	.s_ctrl = cn3927af_set_ctrl,
++};
++
++static int cn3927af_open(struct v4l2_subdev *sd, struct v4l2_subdev_fh *fh)
++{
++	int ret = pm_runtime_resume_and_get(sd->dev);
++
++	return ret < 0 ? ret : 0;
++}
++
++static int cn3927af_close(struct v4l2_subdev *sd, struct v4l2_subdev_fh *fh)
++{
++	pm_runtime_put(sd->dev);
++	return 0;
++}
++
++static const struct v4l2_subdev_internal_ops cn3927af_int_ops = {
++	.open = cn3927af_open,
++	.close = cn3927af_close,
++};
++
++static const struct v4l2_subdev_core_ops cn3927af_core_ops = {
++	.log_status = v4l2_ctrl_subdev_log_status,
++	.subscribe_event = v4l2_ctrl_subdev_subscribe_event,
++	.unsubscribe_event = v4l2_event_subdev_unsubscribe,
++};
++
++static const struct v4l2_subdev_ops cn3927af_ops = {
++	.core = &cn3927af_core_ops,
++};
++
++static int cn3927af_pm_suspend(struct device *dev)
++{
++	struct i2c_client *client = to_i2c_client(dev);
++	struct cn3927af_device *priv = i2c_get_clientdata(client);
++	int ret;
++
++	mutex_lock(&priv->lock);
++	ret = regulator_disable(priv->vldo28);
++	if (!ret) {
++		priv->powered = false;
++		priv->needs_edlc = true;
++	} else {
++		dev_err(dev, "failed to disable vldo28: %d\n", ret);
++	}
++	mutex_unlock(&priv->lock);
++
++	return ret;
++}
++
++static int cn3927af_pm_resume(struct device *dev)
++{
++	struct i2c_client *client = to_i2c_client(dev);
++	struct cn3927af_device *priv = i2c_get_clientdata(client);
++	int ret;
++
++	mutex_lock(&priv->lock);
++	if (!priv->powered) {
++		ret = regulator_enable(priv->vldo28);
++		if (ret) {
++			mutex_unlock(&priv->lock);
++			return ret;
++		}
++		usleep_range(12000, 14000);
++		priv->powered = true;
++		priv->needs_edlc = true;
++	}
++	mutex_unlock(&priv->lock);
++
++	return 0;
++}
++
++static int cn3927af_probe(struct i2c_client *client)
++{
++	struct cn3927af_device *priv;
++	struct v4l2_ctrl_handler *hdl;
++	int ret;
++
++	priv = devm_kzalloc(&client->dev, sizeof(*priv), GFP_KERNEL);
++	if (!priv)
++		return -ENOMEM;
++
++	priv->client = client;
++	mutex_init(&priv->lock);
++
++	priv->vldo28 = devm_regulator_get_optional(&client->dev, "vldo28");
++	if (PTR_ERR(priv->vldo28) == -ENODEV)
++		priv->vldo28 = devm_regulator_get_optional(&client->dev, "vcc");
++	if (IS_ERR(priv->vldo28))
++		return dev_err_probe(&client->dev, PTR_ERR(priv->vldo28),
++				     "missing vldo28-supply regulator\n");
++
++	v4l2_i2c_subdev_init(&priv->sd, client, &cn3927af_ops);
++	priv->sd.flags |= V4L2_SUBDEV_FL_HAS_DEVNODE | V4L2_SUBDEV_FL_HAS_EVENTS;
++	priv->sd.internal_ops = &cn3927af_int_ops;
++
++	hdl = &priv->ctrls;
++	v4l2_ctrl_handler_init(hdl, 1);
++	v4l2_ctrl_new_std(hdl, &cn3927af_ctrl_ops, V4L2_CID_FOCUS_ABSOLUTE,
++			  0, CN3927AF_MAX_POS, CN3927AF_STEP, 0);
++	if (hdl->error) {
++		ret = hdl->error;
++		goto err_ctrls;
++	}
++	priv->sd.ctrl_handler = hdl;
++
++	priv->sd.entity.function = MEDIA_ENT_F_LENS;
++	ret = media_entity_pads_init(&priv->sd.entity, 0, NULL);
++	if (ret)
++		goto err_ctrls;
++
++	ret = v4l2_async_register_subdev(&priv->sd);
++	if (ret)
++		goto err_entity;
++
++	pm_runtime_set_active(&client->dev);
++	pm_runtime_enable(&client->dev);
++	pm_runtime_idle(&client->dev);
++
++	return 0;
++
++err_entity:
++	media_entity_cleanup(&priv->sd.entity);
++err_ctrls:
++	v4l2_ctrl_handler_free(hdl);
++	return ret;
++}
++
++static void cn3927af_remove(struct i2c_client *client)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(client);
++	struct cn3927af_device *priv = sd_to_cn3927af(sd);
++
++	pm_runtime_disable(&client->dev);
++	if (!pm_runtime_status_suspended(&client->dev))
++		regulator_disable(priv->vldo28);
++	pm_runtime_set_suspended(&client->dev);
++
++	v4l2_async_unregister_subdev(&priv->sd);
++	v4l2_ctrl_handler_free(&priv->ctrls);
++	media_entity_cleanup(&priv->sd.entity);
++}
++
++static const struct dev_pm_ops cn3927af_pm_ops = {
++	SET_SYSTEM_SLEEP_PM_OPS(cn3927af_pm_suspend, cn3927af_pm_resume)
++	SET_RUNTIME_PM_OPS(cn3927af_pm_suspend, cn3927af_pm_resume, NULL)
++};
++
++static const struct i2c_device_id cn3927af_id_table[] = {
++	{ .name = CN3927AF_NAME },
++	{ }
++};
++MODULE_DEVICE_TABLE(i2c, cn3927af_id_table);
++
++static const struct of_device_id cn3927af_of_table[] = {
++	{ .compatible = "mediatek,cn3927af" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, cn3927af_of_table);
++
++static struct i2c_driver cn3927af_i2c_driver = {
++	.driver = {
++		.name = CN3927AF_NAME,
++		.pm = &cn3927af_pm_ops,
++		.of_match_table = cn3927af_of_table,
++	},
++	.probe = cn3927af_probe,
++	.remove = cn3927af_remove,
++	.id_table = cn3927af_id_table,
++};
++module_i2c_driver(cn3927af_i2c_driver);
++
++MODULE_DESCRIPTION("CN3927AF voice coil motor V4L2 driver (with EDLC sequence)");
++MODULE_LICENSE("GPL");
+diff --git a/drivers/media/i2c/gc02m1.c b/drivers/media/i2c/gc02m1.c
+new file mode 100644
+index 000000000..dc1966b4f
+--- /dev/null
++++ b/drivers/media/i2c/gc02m1.c
+@@ -0,0 +1,856 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * GalaxyCore GC02M1 depth sensor (Redmi 9A depth)
++ * Ported from stock 4.19 driver: gc_gc02m1_ii/gc_gc02m1_ii_Sensor.c
++ *
++ * Extraction notes:
++ * Stock i2c_addr_table={0x6e,0x20} -> 7-bit 0x37 then 0x10 (NOT 0x3c). DT reg must match probe.
++ * ID regs 0xf0/0xf1 = 0x02e0 (read directly, matching stock return_sensor_id).
++ * 0x3e=0x90 is stream ON, 0x3e=0x00 is stream OFF. RST HIGH comes before MCLK. No DVDD.
++ * link_freq=420MHz/pixel_rate=84MHz derived from pclk (stock mipi_pixel_rate=67.2MHz noted in report).
++ * analogue_gain uses stock BASEGAIN=64 scale (reg_gain=clamp(gain<<4, 1024, 12288)).
++ *
++ * DT supplies: "avdd", "dovdd"
++ * DT clock: clock-names = "mclk" (24 MHz)
++ * DT reset-gpios: MUST use flag 0 (GPIO_ACTIVE_HIGH) — driver sets physical levels
++ * directly to match stock Vol_Low/Vol_High and powers off with physical low.
++ */
++
++#include <linux/clk.h>
++#include <linux/delay.h>
++#include <linux/err.h>
++#include <linux/gpio/consumer.h>
++#include <linux/i2c.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/pinctrl/consumer.h>
++#include <linux/pm_runtime.h>
++#include <linux/regulator/consumer.h>
++#include <media/media-entity.h>
++#include <media/v4l2-async.h>
++#include <media/v4l2-common.h>
++#include <media/v4l2-ctrls.h>
++#include <media/v4l2-fwnode.h>
++#include <media/v4l2-subdev.h>
++
++#define GC02M1_MBUS_CODE		MEDIA_BUS_FMT_SBGGR10_1X10
++#define GC02M1_LANES		1
++#define GC02M1_LINK_FREQ		420000000ULL
++#define GC02M1_PIXEL_RATE		84000000ULL
++#define GC02M1_CHIP_ID		0x02e0
++#define GC02M1_MARGIN		16
++#define GC02M1_MODE_WIDTH		1600
++#define GC02M1_MODE_HEIGHT		1200
++#define GC02M1_VTS_MAX		16383
++#define GC02M1_EXP_MIN		4
++#define GC02M1_EXP_DEF		638
++#define GC02M1_VBLANK_MIN		76
++#define GC02M1_VBLANK_MAX		15183
++#define GC02M1_GAIN_MIN		64
++#define GC02M1_GAIN_MAX		768
++#define GC02M1_GAIN_STEP		1
++#define GC02M1_GAIN_DEF		64
++#define GC02M1_VBLANK_STEP		1
++#define GC02M1_AUTO_EXTEND_VTS	1
++
++struct gc02m1_mode {
++	u32 width;
++	u32 height;
++	u32 hts_def;
++	u32 vts_def;
++	u64 pixel_rate;
++	u64 link_freq;
++};
++
++static const struct gc02m1_mode gc02m1_modes[] = {
++	{
++		.width = GC02M1_MODE_WIDTH,
++		.height = GC02M1_MODE_HEIGHT,
++		.hts_def = 2192,
++		.vts_def = 1276,
++		.pixel_rate = GC02M1_PIXEL_RATE,
++		.link_freq = GC02M1_LINK_FREQ,
++	},
++};
++
++struct reg8 {
++	u8 reg;
++	u8 val;
++};
++
++static const struct reg8 gc02m1_init_regs[] = {
++	{ 0xfc, 0x01 }, { 0xf4, 0x41 }, { 0xf5, 0xc0 }, { 0xf6, 0x44 }, { 0xf8, 0x38 }, { 0xf9, 0x82 }, { 0xfa, 0x00 }, { 0xfd, 0x80 },
++	{ 0xfc, 0x81 }, { 0xfe, 0x03 }, { 0x01, 0x0b }, { 0xf7, 0x01 }, { 0xfc, 0x80 }, { 0xfc, 0x80 }, { 0xfc, 0x80 }, { 0xfc, 0x8e },
++	{ 0xfe, 0x00 }, { 0x87, 0x09 }, { 0xee, 0x72 }, { 0xfe, 0x01 }, { 0x8c, 0x90 }, { 0xfe, 0x00 }, { 0x90, 0x00 }, { 0x03, 0x04 },
++	{ 0x04, 0x7d }, { 0x41, 0x04 }, { 0x42, 0xf4 }, { 0x05, 0x04 }, { 0x06, 0x48 }, { 0x07, 0x00 }, { 0x08, 0x18 }, { 0x9d, 0x18 },
++	{ 0x09, 0x00 }, { 0x0a, 0x02 }, { 0x0d, 0x04 }, { 0x0e, 0xbc }, { 0x17, 0x80 }, { 0x19, 0x04 }, { 0x24, 0x00 }, { 0x56, 0x20 },
++	{ 0x5b, 0x00 }, { 0x5e, 0x01 }, { 0x21, 0x3c }, { 0x44, 0x20 }, { 0xcc, 0x01 }, { 0x1a, 0x04 }, { 0x1f, 0x11 }, { 0x27, 0x30 },
++	{ 0x2b, 0x00 }, { 0x33, 0x00 }, { 0x53, 0x90 }, { 0xe6, 0x50 }, { 0x39, 0x07 }, { 0x43, 0x04 }, { 0x46, 0x2a }, { 0x7c, 0xa0 },
++	{ 0xd0, 0xbe }, { 0xd1, 0x60 }, { 0xd2, 0x40 }, { 0xd3, 0xf3 }, { 0xde, 0x1d }, { 0xcd, 0x05 }, { 0xce, 0x6f }, { 0xfc, 0x88 },
++	{ 0xfe, 0x10 }, { 0xfe, 0x00 }, { 0xfc, 0x8e }, { 0xfe, 0x00 }, { 0xfe, 0x00 }, { 0xfe, 0x00 }, { 0xfe, 0x00 }, { 0xfc, 0x88 },
++	{ 0xfe, 0x10 }, { 0xfe, 0x00 }, { 0xfc, 0x8e }, { 0xfe, 0x04 }, { 0xe0, 0x01 }, { 0xfe, 0x00 }, { 0xfe, 0x01 }, { 0x53, 0x44 },
++	{ 0x87, 0x53 }, { 0x89, 0x03 }, { 0xfe, 0x00 }, { 0xb0, 0x74 }, { 0xb1, 0x04 }, { 0xb2, 0x00 }, { 0xb6, 0x00 }, { 0xfe, 0x04 },
++	{ 0xd8, 0x00 }, { 0xc0, 0x40 }, { 0xc0, 0x00 }, { 0xc0, 0x00 }, { 0xc0, 0x00 }, { 0xc0, 0x60 }, { 0xc0, 0x00 }, { 0xc0, 0xc0 },
++	{ 0xc0, 0x2a }, { 0xc0, 0x80 }, { 0xc0, 0x00 }, { 0xc0, 0x00 }, { 0xc0, 0x40 }, { 0xc0, 0xa0 }, { 0xc0, 0x00 }, { 0xc0, 0x90 },
++	{ 0xc0, 0x19 }, { 0xc0, 0xc0 }, { 0xc0, 0x00 }, { 0xc0, 0xd0 }, { 0xc0, 0x2f }, { 0xc0, 0xe0 }, { 0xc0, 0x00 }, { 0xc0, 0x90 },
++	{ 0xc0, 0x39 }, { 0xc0, 0x00 }, { 0xc0, 0x01 }, { 0xc0, 0x20 }, { 0xc0, 0x04 }, { 0xc0, 0x20 }, { 0xc0, 0x01 }, { 0xc0, 0xe0 },
++	{ 0xc0, 0x0f }, { 0xc0, 0x40 }, { 0xc0, 0x01 }, { 0xc0, 0xe0 }, { 0xc0, 0x1a }, { 0xc0, 0x60 }, { 0xc0, 0x01 }, { 0xc0, 0x20 },
++	{ 0xc0, 0x25 }, { 0xc0, 0x80 }, { 0xc0, 0x01 }, { 0xc0, 0xa0 }, { 0xc0, 0x2c }, { 0xc0, 0xa0 }, { 0xc0, 0x01 }, { 0xc0, 0xe0 },
++	{ 0xc0, 0x32 }, { 0xc0, 0xc0 }, { 0xc0, 0x01 }, { 0xc0, 0x20 }, { 0xc0, 0x38 }, { 0xc0, 0xe0 }, { 0xc0, 0x01 }, { 0xc0, 0x60 },
++	{ 0xc0, 0x3c }, { 0xc0, 0x00 }, { 0xc0, 0x02 }, { 0xc0, 0xa0 }, { 0xc0, 0x40 }, { 0xc0, 0x80 }, { 0xc0, 0x02 }, { 0xc0, 0x18 },
++	{ 0xc0, 0x5c }, { 0xfe, 0x00 }, { 0x9f, 0x10 }, { 0xfe, 0x00 }, { 0x26, 0x20 }, { 0xfe, 0x01 }, { 0x40, 0x22 }, { 0x46, 0x7f },
++	{ 0x49, 0x0f }, { 0x4a, 0xf0 }, { 0xfe, 0x04 }, { 0x14, 0x80 }, { 0x15, 0x80 }, { 0x16, 0x80 }, { 0x17, 0x80 }, { 0xfe, 0x01 },
++	{ 0x41, 0x20 }, { 0x4c, 0x00 }, { 0x4d, 0x0c }, { 0x44, 0x08 }, { 0x48, 0x03 }, { 0xfe, 0x01 }, { 0x90, 0x01 }, { 0x91, 0x00 },
++	{ 0x92, 0x06 }, { 0x93, 0x00 }, { 0x94, 0x06 }, { 0x95, 0x04 }, { 0x96, 0xb0 }, { 0x97, 0x06 }, { 0x98, 0x40 }, { 0xfe, 0x03 },
++	{ 0x01, 0x23 }, { 0x03, 0xce }, { 0x04, 0x48 }, { 0x15, 0x00 }, { 0x21, 0x10 }, { 0x22, 0x05 }, { 0x23, 0x20 }, { 0x25, 0x20 },
++	{ 0x26, 0x08 }, { 0x29, 0x06 }, { 0x2a, 0x0a }, { 0x2b, 0x08 }, { 0xfe, 0x01 }, { 0x8c, 0x10 }, { 0xfe, 0x00 }, { 0x3e, 0x00 },
++};
++
++static const struct reg8 gc02m1_preview_regs[] = {
++	{ 0xfe, 0x00 }, { 0x3e, 0x90 },
++};
++
++
++
++enum gc02m1_pw_pin {
++	PIN_DOVDD = 0,
++	PIN_DVDD,
++	PIN_AVDD,
++	PIN_MCLK,
++	PIN_RST,
++};
++
++struct gc02m1_pw_step {
++	u8 pin;
++	bool high;
++	u32 uv;
++	u16 delay_ms;
++};
++
++static const struct gc02m1_pw_step gc02m1_power_seq[] = {
++	{ PIN_RST, 0, 0, 5 },
++	{ PIN_DOVDD, 0, 1800000, 1 },
++	{ PIN_AVDD, 0, 2800000, 1 },
++	{ PIN_RST, 1, 0, 2 },
++	{ PIN_MCLK, 0, 0, 5 },
++};
++
++struct gc02m1_sensor {
++	struct device *dev;
++	struct i2c_client *client;
++	struct v4l2_subdev subdev;
++	struct media_pad pad;
++	struct v4l2_ctrl_handler ctrl_handler;
++	struct mutex mutex;
++
++	struct clk *mclk;
++	bool mclk_on;
++	struct regulator *avdd;
++	bool avdd_on;
++	struct regulator *dovdd;
++	bool dovdd_on;
++	struct gpio_desc *rst;
++	struct pinctrl *pinctrl;
++	struct pinctrl_state *pins_mclk_on;
++	struct pinctrl_state *pins_mclk_off;
++
++	bool powered;
++	bool streaming;
++	const struct gc02m1_mode *cur_mode;
++	u32 cur_vts;
++	int cur_exp;
++	int cur_gain;
++	u32 dgain_ratio;
++
++	struct v4l2_ctrl *ctrl_exposure;
++	struct v4l2_ctrl *ctrl_vblank;
++};
++
++static inline struct gc02m1_sensor *to_gc02m1(struct v4l2_subdev *sd)
++{
++	return container_of(sd, struct gc02m1_sensor, subdev);
++}
++
++static void gc02m1_write_vts(struct gc02m1_sensor *s, u32 vts);
++static void gc02m1_write_exposure(struct gc02m1_sensor *s, int shutter);
++static void gc02m1_write_gain(struct gc02m1_sensor *s, int gain);
++
++static int gc02m1_enable_rail(struct gc02m1_sensor *s, struct regulator *r, bool *flag, u32 uv)
++{
++	int ret;
++
++	if (!r || IS_ERR(r))
++		return -ENODEV;
++	if (*flag)
++		return 0;
++
++	ret = regulator_set_voltage(r, uv, uv);
++	if (ret) {
++		dev_err(s->dev, "set voltage %u failed: %d\n", uv, ret);
++		return ret;
++	}
++	ret = regulator_enable(r);
++	if (ret) {
++		dev_err(s->dev, "regulator enable failed: %d\n", ret);
++		return ret;
++	}
++	*flag = true;
++	return 0;
++}
++
++static void gc02m1_disable_rail(struct gc02m1_sensor *s, struct regulator *r, bool *flag)
++{
++	if (*flag && r && !IS_ERR(r)) {
++		regulator_disable(r);
++		*flag = false;
++	}
++}
++
++static int gc02m1_mclk_enable(struct gc02m1_sensor *s)
++{
++	int ret;
++
++	if (s->mclk_on)
++		return 0;
++	ret = clk_set_rate(s->mclk, 24000000);
++	if (ret)
++		return ret;
++	if (s->pins_mclk_on)
++		pinctrl_select_state(s->pinctrl, s->pins_mclk_on);
++	ret = clk_prepare_enable(s->mclk);
++	if (ret)
++		return ret;
++	s->mclk_on = true;
++	return 0;
++}
++
++static void gc02m1_mclk_disable(struct gc02m1_sensor *s)
++{
++	if (!s->mclk_on)
++		return;
++	if (s->pins_mclk_off)
++		pinctrl_select_state(s->pinctrl, s->pins_mclk_off);
++	clk_disable_unprepare(s->mclk);
++	s->mclk_on = false;
++}
++
++static void gc02m1_step_delay(u16 ms)
++{
++	if (ms)
++		usleep_range((u32)ms * 1000, (u32)ms * 1000 + 200);
++}
++
++static void gc02m1_power_off(struct gc02m1_sensor *s);
++
++static int gc02m1_power_on(struct gc02m1_sensor *s)
++{
++	int i, ret;
++
++	if (s->powered)
++		return 0;
++
++	for (i = 0; i < ARRAY_SIZE(gc02m1_power_seq); i++) {
++		const struct gc02m1_pw_step *st = &gc02m1_power_seq[i];
++
++		ret = 0;
++		switch (st->pin) {
++		case PIN_DOVDD:
++			ret = gc02m1_enable_rail(s, s->dovdd, &s->dovdd_on, st->uv);
++			break;
++		case PIN_AVDD:
++			ret = gc02m1_enable_rail(s, s->avdd, &s->avdd_on, st->uv);
++			break;
++		case PIN_MCLK:
++			ret = gc02m1_mclk_enable(s);
++			break;
++		case PIN_RST:
++			ret = gpiod_set_value_cansleep(s->rst, st->high ? 1 : 0);
++			break;
++		}
++		if (ret) {
++			dev_err(s->dev, "power_on step %d failed: %d\n", i, ret);
++			gc02m1_power_off(s);
++			return ret;
++		}
++		gc02m1_step_delay(st->delay_ms);
++	}
++	gc02m1_step_delay(5);
++	s->powered = true;
++	return 0;
++}
++
++static void gc02m1_power_off(struct gc02m1_sensor *s)
++{
++	int i;
++
++	for (i = ARRAY_SIZE(gc02m1_power_seq) - 1; i >= 0; i--) {
++		const struct gc02m1_pw_step *st = &gc02m1_power_seq[i];
++
++		gc02m1_step_delay(st->delay_ms);
++		switch (st->pin) {
++		case PIN_DOVDD:
++			gc02m1_disable_rail(s, s->dovdd, &s->dovdd_on);
++			break;
++		case PIN_AVDD:
++			gc02m1_disable_rail(s, s->avdd, &s->avdd_on);
++			break;
++		case PIN_MCLK:
++			gc02m1_mclk_disable(s);
++			break;
++		case PIN_RST:
++			gpiod_set_value_cansleep(s->rst, 0);
++			break;
++		}
++	}
++
++	gpiod_set_value_cansleep(s->rst, 0);
++	gc02m1_mclk_disable(s);
++	gc02m1_disable_rail(s, s->dovdd, &s->dovdd_on);
++	gc02m1_disable_rail(s, s->avdd, &s->avdd_on);
++	s->powered = false;
++	s->streaming = false;
++}
++
++
++static int gc02m1_w8(struct gc02m1_sensor *s, u8 reg, u8 val)
++{
++	u8 buf[2] = { reg, val };
++	struct i2c_msg msg = {
++		.addr = s->client->addr,
++		.flags = 0,
++		.len = 2,
++		.buf = buf,
++	};
++	int ret = i2c_transfer(s->client->adapter, &msg, 1);
++
++	return ret == 1 ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int gc02m1_r8(struct gc02m1_sensor *s, u8 reg, u8 *val)
++{
++	u8 ptr = reg;
++	struct i2c_msg msgs[2] = {
++		{ .addr = s->client->addr, .flags = 0, .len = 1, .buf = &ptr },
++		{ .addr = s->client->addr, .flags = I2C_M_RD, .len = 1, .buf = val },
++	};
++	int ret = i2c_transfer(s->client->adapter, msgs, 2);
++
++	return ret == 2 ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int gc02m1_write_table(struct gc02m1_sensor *s, const struct reg8 *tbl, u32 n)
++{
++	u32 i;
++	int ret;
++
++	for (i = 0; i < n; i++) {
++		ret = gc02m1_w8(s, tbl[i].reg, tbl[i].val);
++		if (ret) {
++			dev_err(s->dev, "I2C write reg 0x%02x failed at idx %u: %d\n",
++				tbl[i].reg, i, ret);
++			return ret;
++		}
++	}
++	return 0;
++}
++
++
++static void gc02m1_write_vts(struct gc02m1_sensor *s, u32 vts)
++{
++	vts = clamp_t(u32, vts, s->cur_mode->vts_def, 16383);
++	s->cur_vts = vts;
++	gc02m1_w8(s, 0xfe, 0x00);
++	gc02m1_w8(s, 0x41, (vts >> 8) & 0x3f);
++	gc02m1_w8(s, 0x42, vts & 0xff);
++}
++
++static void gc02m1_write_exposure(struct gc02m1_sensor *s, int shutter)
++{
++	shutter = clamp(shutter, 4, (int)(s->cur_vts - 16));
++	gc02m1_w8(s, 0xfe, 0x00);
++	gc02m1_w8(s, 0x03, (shutter >> 8) & 0x3f);
++	gc02m1_w8(s, 0x04, shutter & 0xff);
++}
++
++static void gc02m1_write_gain(struct gc02m1_sensor *s, int gain)
++{
++	static const u16 agc_param[16][2] = {
++		{ 1024, 0 }, { 1536, 1 }, { 2035, 2 }, { 2519, 3 },
++		{ 3165, 4 }, { 3626, 5 }, { 4147, 6 }, { 4593, 7 },
++		{ 5095, 8 }, { 5697, 9 }, { 6270, 10 }, { 6714, 11 },
++		{ 7210, 12 }, { 7686, 13 }, { 8214, 14 }, { 10337, 15 },
++	};
++	u32 reg_gain, temp_gain;
++	int idx;
++
++	gain = clamp(gain, 64, 768);
++	reg_gain = clamp_t(u32, (u32)gain << 4, 1024, 12288);
++	idx = 15;
++	while (idx > 0 && reg_gain < agc_param[idx][0])
++		idx--;
++
++	gc02m1_w8(s, 0xfe, 0x00);
++	gc02m1_w8(s, 0xb6, agc_param[idx][1]);
++	temp_gain = reg_gain * 1024 / agc_param[idx][0];
++	gc02m1_w8(s, 0xb1, (temp_gain >> 8) & 0x1f);
++	gc02m1_w8(s, 0xb2, temp_gain & 0xff);
++}
++
++
++static int gc02m1_check_id(struct gc02m1_sensor *s)
++{
++	u8 b0 = 0, b1 = 0;
++	u16 id = 0;
++	int ret;
++
++	ret = gc02m1_r8(s, 0xf0, &b0);
++	if (ret)
++		return ret;
++	ret = gc02m1_r8(s, 0xf1, &b1);
++	if (ret)
++		return ret;
++	id = ((u16)b0 << 8) | b1;
++	dev_info(s->dev, "GC02M1 raw chip id = 0x%04x (client 0x%02x)\n", id, s->client->addr);
++	return id == 0x02e0 ? 0 : -ENODEV;
++}
++
++
++static int gc02m1_stream_on(struct gc02m1_sensor *s)
++{
++	int ret;
++
++	ret = gc02m1_write_table(s, gc02m1_init_regs, ARRAY_SIZE(gc02m1_init_regs));
++	if (ret)
++		return ret;
++	ret = gc02m1_write_table(s, gc02m1_preview_regs, ARRAY_SIZE(gc02m1_preview_regs));
++	if (ret)
++		return ret;
++
++	gc02m1_write_vts(s, s->cur_vts);
++	gc02m1_write_exposure(s, s->cur_exp);
++	gc02m1_write_gain(s, s->cur_gain);
++	gc02m1_w8(s, 0xfe, 0x00);
++	gc02m1_w8(s, 0x3e, 0x90);
++	gc02m1_w8(s, 0xfe, 0x00);
++	msleep(10);
++	return 0;
++}
++
++static void gc02m1_stream_off(struct gc02m1_sensor *s)
++{
++	gc02m1_w8(s, 0xfe, 0x00);
++	gc02m1_w8(s, 0x3e, 0x00);
++	gc02m1_w8(s, 0xfe, 0x00);
++	msleep(10);
++}
++
++static int gc02m1_s_stream(struct v4l2_subdev *sd, int enable)
++{
++	struct gc02m1_sensor *s = to_gc02m1(sd);
++	struct v4l2_subdev_state *state;
++	int ret = 0;
++
++	state = v4l2_subdev_lock_and_get_active_state(sd);
++
++	if (enable && !s->streaming) {
++		ret = pm_runtime_resume_and_get(s->dev);
++		if (ret < 0)
++			goto out;
++		ret = gc02m1_stream_on(s);
++		if (ret) {
++			dev_err(s->dev, "stream on failed: %d\n", ret);
++			pm_runtime_put_sync(s->dev);
++			goto out;
++		}
++		s->streaming = true;
++	} else if (!enable && s->streaming) {
++		gc02m1_stream_off(s);
++		s->streaming = false;
++		pm_runtime_put_sync(s->dev);
++	}
++
++out:
++	v4l2_subdev_unlock_state(state);
++	return ret;
++}
++
++static int gc02m1_runtime_resume(struct device *dev)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(to_i2c_client(dev));
++	struct gc02m1_sensor *s = to_gc02m1(sd);
++
++	return gc02m1_power_on(s);
++}
++
++static int gc02m1_runtime_suspend(struct device *dev)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(to_i2c_client(dev));
++	struct gc02m1_sensor *s = to_gc02m1(sd);
++
++	gc02m1_power_off(s);
++	return 0;
++}
++
++static int gc02m1_s_ctrl(struct v4l2_ctrl *ctrl)
++{
++	struct gc02m1_sensor *s = container_of(ctrl->handler, struct gc02m1_sensor, ctrl_handler);
++
++	/* s->mutex is already held by V4L2 ctrl framework (handler->lock). */
++	switch (ctrl->id) {
++	case V4L2_CID_EXPOSURE:
++		s->cur_exp = ctrl->val;
++		if (GC02M1_AUTO_EXTEND_VTS && s->cur_exp + GC02M1_MARGIN > (int)s->cur_vts) {
++			s->cur_vts = min_t(u32, s->cur_exp + GC02M1_MARGIN, GC02M1_VTS_MAX);
++			__v4l2_ctrl_s_ctrl(s->ctrl_vblank, s->cur_vts - s->cur_mode->height);
++		}
++		if (s->streaming) {
++			gc02m1_write_vts(s, s->cur_vts);
++			gc02m1_write_exposure(s, s->cur_exp);
++		}
++		break;
++	case V4L2_CID_ANALOGUE_GAIN:
++		s->cur_gain = ctrl->val;
++		if (s->streaming)
++			gc02m1_write_gain(s, s->cur_gain);
++		break;
++	case V4L2_CID_VBLANK:
++		s->cur_vts = s->cur_mode->height + ctrl->val;
++		__v4l2_ctrl_modify_range(s->ctrl_exposure, GC02M1_EXP_MIN,
++					 s->cur_vts - GC02M1_MARGIN, 1,
++					 clamp(s->cur_exp, GC02M1_EXP_MIN, (int)(s->cur_vts - GC02M1_MARGIN)));
++		s->cur_exp = s->ctrl_exposure->val;
++		if (s->streaming)
++			gc02m1_write_vts(s, s->cur_vts);
++		break;
++	default:
++		return -EINVAL;
++	}
++	return 0;
++}
++
++static int gc02m1_enum_mbus_code(struct v4l2_subdev *sd,
++			      struct v4l2_subdev_state *state,
++			      struct v4l2_subdev_mbus_code_enum *code)
++{
++	if (code->index)
++		return -EINVAL;
++	code->code = GC02M1_MBUS_CODE;
++	return 0;
++}
++
++static int gc02m1_enum_frame_size(struct v4l2_subdev *sd,
++			       struct v4l2_subdev_state *state,
++			       struct v4l2_subdev_frame_size_enum *fse)
++{
++	if (fse->index || fse->code != GC02M1_MBUS_CODE)
++		return -EINVAL;
++	fse->min_width = GC02M1_MODE_WIDTH;
++	fse->max_width = GC02M1_MODE_WIDTH;
++	fse->min_height = GC02M1_MODE_HEIGHT;
++	fse->max_height = GC02M1_MODE_HEIGHT;
++	return 0;
++}
++
++static int gc02m1_set_fmt(struct v4l2_subdev *sd, struct v4l2_subdev_state *state,
++		       struct v4l2_subdev_format *fmt)
++{
++	struct gc02m1_sensor *s = to_gc02m1(sd);
++	const struct gc02m1_mode *mode;
++	struct v4l2_mbus_framefmt *mf;
++
++	mode = v4l2_find_nearest_size(gc02m1_modes, ARRAY_SIZE(gc02m1_modes),
++				      width, height,
++				      fmt->format.width, fmt->format.height);
++	fmt->format.code = GC02M1_MBUS_CODE;
++	fmt->format.width = mode->width;
++	fmt->format.height = mode->height;
++	fmt->format.field = V4L2_FIELD_NONE;
++	fmt->format.colorspace = V4L2_COLORSPACE_SRGB;
++	fmt->format.xfer_func = V4L2_XFER_FUNC_DEFAULT;
++	fmt->format.ycbcr_enc = V4L2_YCBCR_ENC_DEFAULT;
++	fmt->format.quantization = V4L2_QUANTIZATION_DEFAULT;
++
++	mf = v4l2_subdev_state_get_format(state, 0);
++	*mf = fmt->format;
++
++	if (fmt->which == V4L2_SUBDEV_FORMAT_ACTIVE)
++		s->cur_mode = mode;
++	return 0;
++}
++
++static int gc02m1_init_state(struct v4l2_subdev *sd, struct v4l2_subdev_state *state)
++{
++	struct v4l2_mbus_framefmt *mf = v4l2_subdev_state_get_format(state, 0);
++
++	mf->code = GC02M1_MBUS_CODE;
++	mf->width = GC02M1_MODE_WIDTH;
++	mf->height = GC02M1_MODE_HEIGHT;
++	mf->field = V4L2_FIELD_NONE;
++	mf->colorspace = V4L2_COLORSPACE_SRGB;
++	mf->xfer_func = V4L2_XFER_FUNC_DEFAULT;
++	mf->ycbcr_enc = V4L2_YCBCR_ENC_DEFAULT;
++	mf->quantization = V4L2_QUANTIZATION_DEFAULT;
++	return 0;
++}
++
++static const struct v4l2_ctrl_ops gc02m1_ctrl_ops = {
++	.s_ctrl = gc02m1_s_ctrl,
++};
++
++static const struct v4l2_subdev_video_ops gc02m1_video_ops = {
++	.s_stream = gc02m1_s_stream,
++};
++
++static const struct v4l2_subdev_pad_ops gc02m1_pad_ops = {
++	.enum_mbus_code = gc02m1_enum_mbus_code,
++	.enum_frame_size = gc02m1_enum_frame_size,
++	.get_fmt = v4l2_subdev_get_fmt,
++	.set_fmt = gc02m1_set_fmt,
++};
++
++static const struct v4l2_subdev_ops gc02m1_subdev_ops = {
++	.video = &gc02m1_video_ops,
++	.pad = &gc02m1_pad_ops,
++};
++
++static const struct v4l2_subdev_internal_ops gc02m1_internal_ops = {
++	.init_state = gc02m1_init_state,
++};
++
++static const struct media_entity_operations gc02m1_entity_ops = {
++	.link_validate = v4l2_subdev_link_validate,
++};
++
++static int gc02m1_init_controls(struct gc02m1_sensor *s)
++{
++	static const s64 link_freq_menu[] = { GC02M1_LINK_FREQ };
++	struct v4l2_ctrl_handler *hdl = &s->ctrl_handler;
++	struct v4l2_ctrl *ctrl;
++	s64 hblank = (s64)2192 - (s64)s->cur_mode->width;
++
++	v4l2_ctrl_handler_init(hdl, 7);
++	hdl->lock = &s->mutex;
++
++	ctrl = v4l2_ctrl_new_int_menu(hdl, NULL, V4L2_CID_LINK_FREQ, 0, 0, link_freq_menu);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	ctrl = v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_PIXEL_RATE, 0, GC02M1_PIXEL_RATE, 1, GC02M1_PIXEL_RATE);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	ctrl = v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_HBLANK, hblank, hblank, 1, hblank);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	s->ctrl_vblank = v4l2_ctrl_new_std(hdl, &gc02m1_ctrl_ops, V4L2_CID_VBLANK,
++					   GC02M1_VBLANK_MIN, GC02M1_VBLANK_MAX, GC02M1_VBLANK_STEP, GC02M1_VBLANK_MIN);
++	if (s->ctrl_vblank && !GC02M1_AUTO_EXTEND_VTS)
++		s->ctrl_vblank->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	s->ctrl_exposure = v4l2_ctrl_new_std(hdl, &gc02m1_ctrl_ops, V4L2_CID_EXPOSURE,
++					     GC02M1_EXP_MIN, s->cur_mode->vts_def - GC02M1_MARGIN,
++					     1, GC02M1_EXP_DEF);
++
++	v4l2_ctrl_new_std(hdl, &gc02m1_ctrl_ops, V4L2_CID_ANALOGUE_GAIN,
++			  GC02M1_GAIN_MIN, GC02M1_GAIN_MAX, GC02M1_GAIN_STEP, GC02M1_GAIN_DEF);
++
++	if (hdl->error) {
++		int ret = hdl->error;
++
++		v4l2_ctrl_handler_free(hdl);
++		return ret;
++	}
++
++	s->subdev.ctrl_handler = hdl;
++	return 0;
++}
++
++static int gc02m1_parse_fwnode(struct gc02m1_sensor *s)
++{
++	struct fwnode_handle *ep;
++	struct v4l2_fwnode_endpoint ep_cfg = {
++		.bus_type = V4L2_MBUS_CSI2_DPHY,
++	};
++	int ret;
++
++	ep = fwnode_graph_get_endpoint_by_id(dev_fwnode(s->dev), 0, 0,
++					     FWNODE_GRAPH_ENDPOINT_NEXT);
++	if (!ep)
++		return dev_err_probe(s->dev, -EINVAL, "missing port endpoint\n");
++
++	ret = v4l2_fwnode_endpoint_parse(ep, &ep_cfg);
++	if (ret) {
++		dev_err(s->dev, "failed to parse endpoint: %d\n", ret);
++		goto out;
++	}
++	if (ep_cfg.bus_type != V4L2_MBUS_CSI2_DPHY) {
++		dev_err(s->dev, "unsupported bus type %u\n", ep_cfg.bus_type);
++		ret = -EINVAL;
++		goto out;
++	}
++	if (ep_cfg.bus.mipi_csi2.num_data_lanes != GC02M1_LANES) {
++		dev_err(s->dev, "data-lanes count %u != expected %u\n",
++			ep_cfg.bus.mipi_csi2.num_data_lanes, GC02M1_LANES);
++		ret = -EINVAL;
++		goto out;
++	}
++
++out:
++	fwnode_handle_put(ep);
++	return ret;
++}
++
++static int gc02m1_probe(struct i2c_client *client)
++{
++	struct device *dev = &client->dev;
++	struct gc02m1_sensor *s;
++	int ret;
++
++	s = devm_kzalloc(dev, sizeof(*s), GFP_KERNEL);
++	if (!s)
++		return -ENOMEM;
++	s->dev = dev;
++	s->client = client;
++	s->cur_mode = &gc02m1_modes[0];
++	s->cur_vts = s->cur_mode->vts_def;
++	s->cur_exp = GC02M1_EXP_DEF;
++	s->cur_gain = GC02M1_GAIN_DEF;
++	s->dgain_ratio = 256;
++
++	ret = gc02m1_parse_fwnode(s);
++	if (ret)
++		return ret;
++
++	s->mclk = devm_clk_get(dev, "mclk");
++	if (IS_ERR(s->mclk))
++		return dev_err_probe(dev, PTR_ERR(s->mclk), "failed to get mclk\n");
++
++	s->avdd = devm_regulator_get(dev, "avdd");
++	if (IS_ERR(s->avdd))
++		return dev_err_probe(dev, PTR_ERR(s->avdd), "failed to get avdd\n");
++	s->dovdd = devm_regulator_get(dev, "dovdd");
++	if (IS_ERR(s->dovdd))
++		return dev_err_probe(dev, PTR_ERR(s->dovdd), "failed to get dovdd\n");
++	s->rst = devm_gpiod_get(dev, "reset", GPIOD_OUT_LOW);
++	if (IS_ERR(s->rst))
++		return dev_err_probe(dev, PTR_ERR(s->rst), "failed to get reset-gpios\n");
++
++	s->pinctrl = devm_pinctrl_get(dev);
++	if (IS_ERR(s->pinctrl))
++		s->pinctrl = NULL;
++	if (s->pinctrl) {
++		struct pinctrl_state *st;
++
++		st = pinctrl_lookup_state(s->pinctrl, "mclk-on");
++		s->pins_mclk_on = IS_ERR(st) ? NULL : st;
++		st = pinctrl_lookup_state(s->pinctrl, "mclk-off");
++		s->pins_mclk_off = IS_ERR(st) ? NULL : st;
++	}
++
++	v4l2_i2c_subdev_init(&s->subdev, client, &gc02m1_subdev_ops);
++	s->subdev.dev = dev;
++	s->subdev.internal_ops = &gc02m1_internal_ops;
++	s->subdev.flags |= V4L2_SUBDEV_FL_HAS_DEVNODE;
++	s->subdev.entity.ops = &gc02m1_entity_ops;
++	s->subdev.entity.function = MEDIA_ENT_F_CAM_SENSOR;
++	s->pad.flags = MEDIA_PAD_FL_SOURCE;
++
++	mutex_init(&s->mutex);
++
++	ret = gc02m1_init_controls(s);
++	if (ret)
++		goto err_mutex;
++
++	ret = media_entity_pads_init(&s->subdev.entity, 1, &s->pad);
++	if (ret)
++		goto err_ctrl;
++
++	s->subdev.state_lock = &s->mutex;
++	ret = v4l2_subdev_init_finalize(&s->subdev);
++	if (ret)
++		goto err_entity;
++
++	ret = gc02m1_power_on(s);
++	if (ret)
++		goto err_finalize;
++	usleep_range(2000, 3000);
++	ret = gc02m1_check_id(s);
++	gc02m1_power_off(s);
++	if (ret) {
++		dev_info(dev, "GC02M1 ID check failed at 0x%02x\n", client->addr);
++		ret = -ENODEV;
++		goto err_finalize;
++	}
++
++	pm_runtime_enable(dev);
++	pm_runtime_set_suspended(dev);
++
++	ret = v4l2_async_register_subdev_sensor(&s->subdev);
++	if (ret)
++		goto err_pm;
++
++	dev_info(dev, "registered gc02m1 V4L2 subdev\n");
++	return 0;
++
++err_pm:
++	pm_runtime_disable(dev);
++err_finalize:
++	v4l2_subdev_cleanup(&s->subdev);
++err_entity:
++	media_entity_cleanup(&s->subdev.entity);
++err_ctrl:
++	v4l2_ctrl_handler_free(&s->ctrl_handler);
++err_mutex:
++	mutex_destroy(&s->mutex);
++	return ret;
++}
++
++static void gc02m1_remove(struct i2c_client *client)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(client);
++	struct gc02m1_sensor *s = to_gc02m1(sd);
++
++	v4l2_async_unregister_subdev(&s->subdev);
++	v4l2_subdev_cleanup(&s->subdev);
++	media_entity_cleanup(&s->subdev.entity);
++	v4l2_ctrl_handler_free(&s->ctrl_handler);
++	mutex_destroy(&s->mutex);
++
++	pm_runtime_disable(&client->dev);
++	if (s->powered)
++		gc02m1_power_off(s);
++	pm_runtime_set_suspended(&client->dev);
++}
++
++static const struct of_device_id gc02m1_of_match[] = {
++	{ .compatible = "galaxy,gc02m1" },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(of, gc02m1_of_match);
++
++static const struct i2c_device_id gc02m1_id_table[] = {
++	{ "gc02m1", 0 },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(i2c, gc02m1_id_table);
++
++static const struct dev_pm_ops gc02m1_pm_ops = {
++	SET_RUNTIME_PM_OPS(gc02m1_runtime_suspend, gc02m1_runtime_resume, NULL)
++};
++
++static struct i2c_driver gc02m1_i2c_driver = {
++	.driver = {
++		.name = "gc02m1",
++		.pm = &gc02m1_pm_ops,
++		.of_match_table = gc02m1_of_match,
++	},
++	.probe = gc02m1_probe,
++	.remove = gc02m1_remove,
++	.id_table = gc02m1_id_table,
++};
++
++module_i2c_driver(gc02m1_i2c_driver);
++
++MODULE_DESCRIPTION("GalaxyCore GC02M1 depth sensor (Redmi 9A depth)");
++MODULE_LICENSE("GPL");
+diff --git a/drivers/media/i2c/gc5035.c b/drivers/media/i2c/gc5035.c
+new file mode 100644
+index 000000000..2395e4485
+--- /dev/null
++++ b/drivers/media/i2c/gc5035.c
+@@ -0,0 +1,887 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * GalaxyCore GC5035 RAW10 sensor (Redmi 9A front)
++ * Ported from stock 4.19 driver: gc_gc5035_i/gc_gc5035_i_Sensor.c
++ *
++ * Extraction notes:
++ * 8-bit reg addr with page select 0xfe. Default page after reset is 0; select page explicitly.
++ * 0x3e=0x91 stream ON, 0x3e=0x01 stream OFF (explicit stock streaming_control comments).
++ * Bayer is RGGB (not BGGR): stock header has GC5035_MIRROR_FLIP_ENABLE=0 -> RAW_R.
++ * OTP AWB/LSC (gc5035_otp_function) omitted; exposure uses stock cal_shutter & Dgain_ratio.
++ * analogue_gain uses stock BASEGAIN=64 scale (64=1x, reg_gain=clamp(gain<<2, 256, 4096)).
++ *
++ * DT supplies: "avdd", "dovdd", "dvdd"
++ * DT clock: clock-names = "mclk" (24 MHz)
++ * DT reset-gpios: MUST use flag 0 (GPIO_ACTIVE_HIGH) — driver sets physical levels
++ * directly to match stock Vol_Low/Vol_High and powers off with physical low.
++ */
++
++#include <linux/clk.h>
++#include <linux/delay.h>
++#include <linux/err.h>
++#include <linux/gpio/consumer.h>
++#include <linux/i2c.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/pinctrl/consumer.h>
++#include <linux/pm_runtime.h>
++#include <linux/regulator/consumer.h>
++#include <media/media-entity.h>
++#include <media/v4l2-async.h>
++#include <media/v4l2-common.h>
++#include <media/v4l2-ctrls.h>
++#include <media/v4l2-fwnode.h>
++#include <media/v4l2-subdev.h>
++
++#define GC5035_MBUS_CODE		MEDIA_BUS_FMT_SRGGB10_1X10
++#define GC5035_LANES		2
++#define GC5035_LINK_FREQ		224250000ULL
++#define GC5035_PIXEL_RATE		89700000ULL
++#define GC5035_CHIP_ID		0x5035
++#define GC5035_MARGIN		16
++#define GC5035_MODE_WIDTH		1296
++#define GC5035_MODE_HEIGHT		972
++#define GC5035_VTS_MAX		16383
++#define GC5035_EXP_MIN		4
++#define GC5035_EXP_DEF		1018
++#define GC5035_VBLANK_MIN		1064
++#define GC5035_VBLANK_MAX		15411
++#define GC5035_GAIN_MIN		64
++#define GC5035_GAIN_MAX		1024
++#define GC5035_GAIN_STEP		1
++#define GC5035_GAIN_DEF		64
++#define GC5035_VBLANK_STEP		1
++#define GC5035_AUTO_EXTEND_VTS	1
++
++struct gc5035_mode {
++	u32 width;
++	u32 height;
++	u32 hts_def;
++	u32 vts_def;
++	u64 pixel_rate;
++	u64 link_freq;
++};
++
++static const struct gc5035_mode gc5035_modes[] = {
++	{
++		.width = GC5035_MODE_WIDTH,
++		.height = GC5035_MODE_HEIGHT,
++		.hts_def = 1468,
++		.vts_def = 2036,
++		.pixel_rate = GC5035_PIXEL_RATE,
++		.link_freq = GC5035_LINK_FREQ,
++	},
++};
++
++struct reg8 {
++	u8 reg;
++	u8 val;
++};
++
++static const struct reg8 gc5035_init_regs[] = {
++	{ 0xfc, 0x01 }, { 0xf4, 0x40 }, { 0xf5, 0xe9 }, { 0xf6, 0x14 }, { 0xf8, 0x45 }, { 0xf9, 0x82 }, { 0xfa, 0x00 }, { 0xfc, 0x81 },
++	{ 0xfe, 0x00 }, { 0x36, 0x01 }, { 0xd3, 0x87 }, { 0x36, 0x00 }, { 0x33, 0x00 }, { 0xfe, 0x03 }, { 0x01, 0xe7 }, { 0xf7, 0x01 },
++	{ 0xfc, 0x8f }, { 0xfc, 0x8f }, { 0xfc, 0x8e }, { 0xfe, 0x00 }, { 0xee, 0x30 }, { 0x87, 0x18 }, { 0xfe, 0x01 }, { 0x8c, 0x90 },
++	{ 0xfe, 0x00 }, { 0xfe, 0x00 }, { 0x05, 0x02 }, { 0x06, 0xde }, { 0x9d, 0x34 }, { 0x09, 0x00 }, { 0x0a, 0x04 }, { 0x0b, 0x00 },
++	{ 0x0c, 0x03 }, { 0x0d, 0x07 }, { 0x0e, 0xa8 }, { 0x0f, 0x0a }, { 0x10, 0x30 }, { 0x11, 0x02 }, { 0x17, 0x80 }, { 0x19, 0x05 },
++	{ 0xfe, 0x02 }, { 0x30, 0x03 }, { 0x31, 0x03 }, { 0xfe, 0x00 }, { 0xd9, 0xc0 }, { 0x1b, 0x20 }, { 0x21, 0x48 }, { 0x28, 0x22 },
++	{ 0x29, 0x58 }, { 0x44, 0x20 }, { 0x4b, 0x10 }, { 0x4e, 0x1a }, { 0x50, 0x11 }, { 0x52, 0x33 }, { 0x53, 0x44 }, { 0x55, 0x10 },
++	{ 0x5b, 0x11 }, { 0xc5, 0x02 }, { 0x8c, 0x1a }, { 0xfe, 0x02 }, { 0x33, 0x05 }, { 0x32, 0x38 }, { 0xfe, 0x00 }, { 0x91, 0x80 },
++	{ 0x92, 0x28 }, { 0x93, 0x20 }, { 0x95, 0xa0 }, { 0x96, 0xe0 }, { 0xd5, 0xfc }, { 0x97, 0x28 }, { 0x16, 0x0c }, { 0x1a, 0x1a },
++	{ 0x1f, 0x11 }, { 0x20, 0x10 }, { 0x46, 0x83 }, { 0x4a, 0x04 }, { 0x54, 0x02 }, { 0x62, 0x00 }, { 0x72, 0x8f }, { 0x73, 0x89 },
++	{ 0x7a, 0x05 }, { 0x7d, 0xcc }, { 0x90, 0x00 }, { 0xce, 0x18 }, { 0xd0, 0xb2 }, { 0xd2, 0x40 }, { 0xe6, 0xe0 }, { 0xfe, 0x01 },
++	{ 0x87, 0x51 }, { 0xfe, 0x02 }, { 0x12, 0x01 }, { 0x13, 0x01 }, { 0x14, 0x01 }, { 0x15, 0x02 }, { 0x22, 0x7c }, { 0x91, 0x00 },
++	{ 0x92, 0x00 }, { 0x93, 0x00 }, { 0x94, 0x00 }, { 0xfe, 0x00 }, { 0xfc, 0x88 }, { 0xfe, 0x10 }, { 0xfe, 0x00 }, { 0xfc, 0x8e },
++	{ 0xfe, 0x00 }, { 0xfe, 0x00 }, { 0xfe, 0x00 }, { 0xfc, 0x88 }, { 0xfe, 0x10 }, { 0xfe, 0x00 }, { 0xfc, 0x8e }, { 0xfe, 0x00 },
++	{ 0xb0, 0x6e }, { 0xb1, 0x01 }, { 0xb2, 0x00 }, { 0xb3, 0x00 }, { 0xb4, 0x00 }, { 0xb6, 0x00 }, { 0xfe, 0x01 }, { 0x53, 0x00 },
++	{ 0x89, 0x03 }, { 0x60, 0x40 }, { 0xfe, 0x01 }, { 0x42, 0x21 }, { 0x49, 0x03 }, { 0x4a, 0xff }, { 0x4b, 0xc0 }, { 0x55, 0x00 },
++	{ 0xfe, 0x01 }, { 0x41, 0x28 }, { 0x4c, 0x00 }, { 0x4d, 0x00 }, { 0x4e, 0x3c }, { 0x44, 0x08 }, { 0x48, 0x02 }, { 0xfe, 0x01 },
++	{ 0x91, 0x00 }, { 0x92, 0x08 }, { 0x93, 0x00 }, { 0x94, 0x07 }, { 0x95, 0x07 }, { 0x96, 0x98 }, { 0x97, 0x0a }, { 0x98, 0x20 },
++	{ 0x99, 0x00 }, { 0xfe, 0x03 }, { 0x02, 0x57 }, { 0x03, 0xb7 }, { 0x15, 0x14 }, { 0x18, 0x0f }, { 0x21, 0x22 }, { 0x22, 0x07 },
++	{ 0x23, 0x48 }, { 0x24, 0x12 }, { 0x25, 0x28 }, { 0x26, 0x09 }, { 0x29, 0x06 }, { 0x2a, 0x58 }, { 0x2b, 0x09 }, { 0xfe, 0x01 },
++	{ 0x8c, 0x10 }, { 0xfe, 0x00 }, { 0x3e, 0x01 },
++};
++
++static const struct reg8 gc5035_preview_regs[] = {
++	{ 0xfe, 0x00 }, { 0x3e, 0x01 }, { 0xfc, 0x01 }, { 0xf4, 0x40 }, { 0xf5, 0xe4 }, { 0xf6, 0x14 }, { 0xf8, 0x45 }, { 0xf9, 0x12 },
++	{ 0xfa, 0x01 }, { 0xfc, 0x81 }, { 0xfe, 0x00 }, { 0x36, 0x01 }, { 0xd3, 0x87 }, { 0x36, 0x00 }, { 0x33, 0x20 }, { 0xfe, 0x03 },
++	{ 0x01, 0x87 }, { 0xf7, 0x11 }, { 0xfc, 0x8f }, { 0xfc, 0x8f }, { 0xfc, 0x8e }, { 0xfe, 0x00 }, { 0xee, 0x30 }, { 0x87, 0x18 },
++	{ 0xfe, 0x01 }, { 0x8c, 0x90 }, { 0xfe, 0x00 }, { 0xfe, 0x00 }, { 0x05, 0x02 }, { 0x06, 0xde }, { 0x9d, 0x34 }, { 0x09, 0x00 },
++	{ 0x0a, 0x04 }, { 0x0b, 0x00 }, { 0x0c, 0x03 }, { 0x0d, 0x07 }, { 0x0e, 0xa8 }, { 0x0f, 0x0a }, { 0x10, 0x30 }, { 0x21, 0x60 },
++	{ 0x29, 0x30 }, { 0x44, 0x18 }, { 0x4e, 0x20 }, { 0x8c, 0x20 }, { 0x91, 0x15 }, { 0x92, 0x3a }, { 0x93, 0x20 }, { 0x95, 0x45 },
++	{ 0x96, 0x35 }, { 0xd5, 0xf0 }, { 0x97, 0x20 }, { 0x1f, 0x19 }, { 0xce, 0x18 }, { 0xd0, 0xb3 }, { 0xfe, 0x02 }, { 0x14, 0x02 },
++	{ 0x15, 0x00 }, { 0xfe, 0x00 }, { 0xfc, 0x88 }, { 0xfe, 0x10 }, { 0xfe, 0x00 }, { 0xfc, 0x8e }, { 0xfe, 0x00 }, { 0xfe, 0x00 },
++	{ 0xfe, 0x00 }, { 0xfc, 0x88 }, { 0xfe, 0x10 }, { 0xfe, 0x00 }, { 0xfc, 0x8e }, { 0xfe, 0x01 }, { 0x49, 0x00 }, { 0x4a, 0x01 },
++	{ 0x4b, 0xf8 }, { 0xfe, 0x01 }, { 0x4e, 0x06 }, { 0x44, 0x02 }, { 0xfe, 0x01 }, { 0x91, 0x00 }, { 0x92, 0x04 }, { 0x93, 0x00 },
++	{ 0x94, 0x03 }, { 0x95, 0x03 }, { 0x96, 0xcc }, { 0x97, 0x05 }, { 0x98, 0x10 }, { 0x99, 0x00 }, { 0xfe, 0x03 }, { 0x02, 0x58 },
++	{ 0x22, 0x03 }, { 0x26, 0x06 }, { 0x29, 0x03 }, { 0x2b, 0x06 }, { 0xfe, 0x01 }, { 0x8c, 0x10 }, { 0xfe, 0x00 }, { 0x3e, 0x91 },
++};
++
++
++
++enum gc5035_pw_pin {
++	PIN_DOVDD = 0,
++	PIN_DVDD,
++	PIN_AVDD,
++	PIN_MCLK,
++	PIN_RST,
++};
++
++struct gc5035_pw_step {
++	u8 pin;
++	bool high;
++	u32 uv;
++	u16 delay_ms;
++};
++
++static const struct gc5035_pw_step gc5035_power_seq[] = {
++	{ PIN_RST, 0, 0, 1 },
++	{ PIN_DOVDD, 0, 1800000, 1 },
++	{ PIN_DVDD, 0, 1200000, 1 },
++	{ PIN_AVDD, 0, 2800000, 1 },
++	{ PIN_RST, 1, 0, 1 },
++	{ PIN_MCLK, 0, 0, 1 },
++};
++
++struct gc5035_sensor {
++	struct device *dev;
++	struct i2c_client *client;
++	struct v4l2_subdev subdev;
++	struct media_pad pad;
++	struct v4l2_ctrl_handler ctrl_handler;
++	struct mutex mutex;
++
++	struct clk *mclk;
++	bool mclk_on;
++	struct regulator *avdd;
++	bool avdd_on;
++	struct regulator *dvdd;
++	bool dvdd_on;
++	struct regulator *dovdd;
++	bool dovdd_on;
++	struct gpio_desc *rst;
++	struct pinctrl *pinctrl;
++	struct pinctrl_state *pins_mclk_on;
++	struct pinctrl_state *pins_mclk_off;
++
++	bool powered;
++	bool streaming;
++	const struct gc5035_mode *cur_mode;
++	u32 cur_vts;
++	int cur_exp;
++	int cur_gain;
++	u32 dgain_ratio;
++
++	struct v4l2_ctrl *ctrl_exposure;
++	struct v4l2_ctrl *ctrl_vblank;
++};
++
++static inline struct gc5035_sensor *to_gc5035(struct v4l2_subdev *sd)
++{
++	return container_of(sd, struct gc5035_sensor, subdev);
++}
++
++static void gc5035_write_vts(struct gc5035_sensor *s, u32 vts);
++static void gc5035_write_exposure(struct gc5035_sensor *s, int shutter);
++static void gc5035_write_gain(struct gc5035_sensor *s, int gain);
++
++static int gc5035_enable_rail(struct gc5035_sensor *s, struct regulator *r, bool *flag, u32 uv)
++{
++	int ret;
++
++	if (!r || IS_ERR(r))
++		return -ENODEV;
++	if (*flag)
++		return 0;
++
++	ret = regulator_set_voltage(r, uv, uv);
++	if (ret) {
++		dev_err(s->dev, "set voltage %u failed: %d\n", uv, ret);
++		return ret;
++	}
++	ret = regulator_enable(r);
++	if (ret) {
++		dev_err(s->dev, "regulator enable failed: %d\n", ret);
++		return ret;
++	}
++	*flag = true;
++	return 0;
++}
++
++static void gc5035_disable_rail(struct gc5035_sensor *s, struct regulator *r, bool *flag)
++{
++	if (*flag && r && !IS_ERR(r)) {
++		regulator_disable(r);
++		*flag = false;
++	}
++}
++
++static int gc5035_mclk_enable(struct gc5035_sensor *s)
++{
++	int ret;
++
++	if (s->mclk_on)
++		return 0;
++	ret = clk_set_rate(s->mclk, 24000000);
++	if (ret)
++		return ret;
++	if (s->pins_mclk_on)
++		pinctrl_select_state(s->pinctrl, s->pins_mclk_on);
++	ret = clk_prepare_enable(s->mclk);
++	if (ret)
++		return ret;
++	s->mclk_on = true;
++	return 0;
++}
++
++static void gc5035_mclk_disable(struct gc5035_sensor *s)
++{
++	if (!s->mclk_on)
++		return;
++	if (s->pins_mclk_off)
++		pinctrl_select_state(s->pinctrl, s->pins_mclk_off);
++	clk_disable_unprepare(s->mclk);
++	s->mclk_on = false;
++}
++
++static void gc5035_step_delay(u16 ms)
++{
++	if (ms)
++		usleep_range((u32)ms * 1000, (u32)ms * 1000 + 200);
++}
++
++static void gc5035_power_off(struct gc5035_sensor *s);
++
++static int gc5035_power_on(struct gc5035_sensor *s)
++{
++	int i, ret;
++
++	if (s->powered)
++		return 0;
++
++	for (i = 0; i < ARRAY_SIZE(gc5035_power_seq); i++) {
++		const struct gc5035_pw_step *st = &gc5035_power_seq[i];
++
++		ret = 0;
++		switch (st->pin) {
++		case PIN_DOVDD:
++			ret = gc5035_enable_rail(s, s->dovdd, &s->dovdd_on, st->uv);
++			break;
++		case PIN_DVDD:
++			ret = gc5035_enable_rail(s, s->dvdd, &s->dvdd_on, st->uv);
++			break;
++		case PIN_AVDD:
++			ret = gc5035_enable_rail(s, s->avdd, &s->avdd_on, st->uv);
++			break;
++		case PIN_MCLK:
++			ret = gc5035_mclk_enable(s);
++			break;
++		case PIN_RST:
++			ret = gpiod_set_value_cansleep(s->rst, st->high ? 1 : 0);
++			break;
++		}
++		if (ret) {
++			dev_err(s->dev, "power_on step %d failed: %d\n", i, ret);
++			gc5035_power_off(s);
++			return ret;
++		}
++		gc5035_step_delay(st->delay_ms);
++	}
++	gc5035_step_delay(5);
++	s->powered = true;
++	return 0;
++}
++
++static void gc5035_power_off(struct gc5035_sensor *s)
++{
++	int i;
++
++	for (i = ARRAY_SIZE(gc5035_power_seq) - 1; i >= 0; i--) {
++		const struct gc5035_pw_step *st = &gc5035_power_seq[i];
++
++		gc5035_step_delay(st->delay_ms);
++		switch (st->pin) {
++		case PIN_DOVDD:
++			gc5035_disable_rail(s, s->dovdd, &s->dovdd_on);
++			break;
++		case PIN_DVDD:
++			gc5035_disable_rail(s, s->dvdd, &s->dvdd_on);
++			break;
++		case PIN_AVDD:
++			gc5035_disable_rail(s, s->avdd, &s->avdd_on);
++			break;
++		case PIN_MCLK:
++			gc5035_mclk_disable(s);
++			break;
++		case PIN_RST:
++			gpiod_set_value_cansleep(s->rst, 0);
++			break;
++		}
++	}
++
++	gpiod_set_value_cansleep(s->rst, 0);
++	gc5035_mclk_disable(s);
++	gc5035_disable_rail(s, s->dovdd, &s->dovdd_on);
++	gc5035_disable_rail(s, s->dvdd, &s->dvdd_on);
++	gc5035_disable_rail(s, s->avdd, &s->avdd_on);
++	s->powered = false;
++	s->streaming = false;
++}
++
++
++static int gc5035_w8(struct gc5035_sensor *s, u8 reg, u8 val)
++{
++	u8 buf[2] = { reg, val };
++	struct i2c_msg msg = {
++		.addr = s->client->addr,
++		.flags = 0,
++		.len = 2,
++		.buf = buf,
++	};
++	int ret = i2c_transfer(s->client->adapter, &msg, 1);
++
++	return ret == 1 ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int gc5035_r8(struct gc5035_sensor *s, u8 reg, u8 *val)
++{
++	u8 ptr = reg;
++	struct i2c_msg msgs[2] = {
++		{ .addr = s->client->addr, .flags = 0, .len = 1, .buf = &ptr },
++		{ .addr = s->client->addr, .flags = I2C_M_RD, .len = 1, .buf = val },
++	};
++	int ret = i2c_transfer(s->client->adapter, msgs, 2);
++
++	return ret == 2 ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int gc5035_write_table(struct gc5035_sensor *s, const struct reg8 *tbl, u32 n)
++{
++	u32 i;
++	int ret;
++
++	for (i = 0; i < n; i++) {
++		ret = gc5035_w8(s, tbl[i].reg, tbl[i].val);
++		if (ret) {
++			dev_err(s->dev, "I2C write reg 0x%02x failed at idx %u: %d\n",
++				tbl[i].reg, i, ret);
++			return ret;
++		}
++	}
++	return 0;
++}
++
++
++static void gc5035_write_vts(struct gc5035_sensor *s, u32 vts)
++{
++	vts = clamp_t(u32, vts, s->cur_mode->vts_def, 16383) & ~3U;
++	s->cur_vts = vts;
++	gc5035_w8(s, 0xfe, 0x00);
++	gc5035_w8(s, 0x41, (vts >> 8) & 0x3f);
++	gc5035_w8(s, 0x42, vts & 0xff);
++}
++
++static void gc5035_write_exposure(struct gc5035_sensor *s, int shutter)
++{
++	u32 cal_shutter;
++
++	shutter = clamp(shutter, 4, (int)(s->cur_vts - 16));
++	cal_shutter = (u32)shutter & ~3U;
++	if (cal_shutter < 4)
++		cal_shutter = 4;
++	s->dgain_ratio = (256U * (u32)shutter) / cal_shutter;
++	if (s->dgain_ratio < 256)
++		s->dgain_ratio = 256;
++
++	gc5035_w8(s, 0xfe, 0x00);
++	gc5035_w8(s, 0x03, (cal_shutter >> 8) & 0x3f);
++	gc5035_w8(s, 0x04, cal_shutter & 0xff);
++}
++
++static void gc5035_write_gain(struct gc5035_sensor *s, int gain)
++{
++	static const u16 agc_param[17][2] = {
++		{ 256, 0 }, { 302, 1 }, { 358, 2 }, { 425, 3 },
++		{ 502, 8 }, { 599, 9 }, { 717, 10 }, { 845, 11 },
++		{ 998, 12 }, { 1203, 13 }, { 1434, 14 }, { 1710, 15 },
++		{ 1997, 16 }, { 2355, 17 }, { 2816, 18 }, { 3318, 19 },
++		{ 3994, 20 },
++	};
++	u32 reg_gain, temp_gain;
++	int idx;
++
++	gain = clamp(gain, 64, 1024);
++	reg_gain = clamp_t(u32, (u32)gain << 2, 256, 4096);
++	idx = 16;
++	while (idx > 0 && reg_gain < agc_param[idx][0])
++		idx--;
++
++	gc5035_w8(s, 0xfe, 0x00);
++	gc5035_w8(s, 0xb6, agc_param[idx][1]);
++	temp_gain = reg_gain * s->dgain_ratio / agc_param[idx][0];
++	gc5035_w8(s, 0xb1, (temp_gain >> 8) & 0x0f);
++	gc5035_w8(s, 0xb2, temp_gain & 0xfc);
++}
++
++
++static int gc5035_check_id(struct gc5035_sensor *s)
++{
++	u8 b0 = 0, b1 = 0;
++	u16 id = 0;
++	int ret;
++
++	ret = gc5035_r8(s, 0xf0, &b0);
++	if (ret)
++		return ret;
++	ret = gc5035_r8(s, 0xf1, &b1);
++	if (ret)
++		return ret;
++	id = ((u16)b0 << 8) | b1;
++	dev_info(s->dev, "GC5035 raw chip id = 0x%04x (client 0x%02x)\n", id, s->client->addr);
++	return id == 0x5035 ? 0 : -ENODEV;
++}
++
++
++static int gc5035_stream_on(struct gc5035_sensor *s)
++{
++	int ret;
++
++	ret = gc5035_write_table(s, gc5035_init_regs, ARRAY_SIZE(gc5035_init_regs));
++	if (ret)
++		return ret;
++	ret = gc5035_write_table(s, gc5035_preview_regs, ARRAY_SIZE(gc5035_preview_regs));
++	if (ret)
++		return ret;
++
++	gc5035_write_vts(s, s->cur_vts);
++	gc5035_write_exposure(s, s->cur_exp);
++	gc5035_write_gain(s, s->cur_gain);
++	gc5035_w8(s, 0xfe, 0x00);
++	gc5035_w8(s, 0x3e, 0x91);
++	msleep(3);
++	return 0;
++}
++
++static void gc5035_stream_off(struct gc5035_sensor *s)
++{
++	gc5035_w8(s, 0xfe, 0x00);
++	gc5035_w8(s, 0x3e, 0x01);
++	msleep(3);
++}
++
++static int gc5035_s_stream(struct v4l2_subdev *sd, int enable)
++{
++	struct gc5035_sensor *s = to_gc5035(sd);
++	struct v4l2_subdev_state *state;
++	int ret = 0;
++
++	state = v4l2_subdev_lock_and_get_active_state(sd);
++
++	if (enable && !s->streaming) {
++		ret = pm_runtime_resume_and_get(s->dev);
++		if (ret < 0)
++			goto out;
++		ret = gc5035_stream_on(s);
++		if (ret) {
++			dev_err(s->dev, "stream on failed: %d\n", ret);
++			pm_runtime_put_sync(s->dev);
++			goto out;
++		}
++		s->streaming = true;
++	} else if (!enable && s->streaming) {
++		gc5035_stream_off(s);
++		s->streaming = false;
++		pm_runtime_put_sync(s->dev);
++	}
++
++out:
++	v4l2_subdev_unlock_state(state);
++	return ret;
++}
++
++static int gc5035_runtime_resume(struct device *dev)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(to_i2c_client(dev));
++	struct gc5035_sensor *s = to_gc5035(sd);
++
++	return gc5035_power_on(s);
++}
++
++static int gc5035_runtime_suspend(struct device *dev)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(to_i2c_client(dev));
++	struct gc5035_sensor *s = to_gc5035(sd);
++
++	gc5035_power_off(s);
++	return 0;
++}
++
++static int gc5035_s_ctrl(struct v4l2_ctrl *ctrl)
++{
++	struct gc5035_sensor *s = container_of(ctrl->handler, struct gc5035_sensor, ctrl_handler);
++
++	/* s->mutex is already held by V4L2 ctrl framework (handler->lock). */
++	switch (ctrl->id) {
++	case V4L2_CID_EXPOSURE:
++		s->cur_exp = ctrl->val;
++		if (GC5035_AUTO_EXTEND_VTS && s->cur_exp + GC5035_MARGIN > (int)s->cur_vts) {
++			s->cur_vts = min_t(u32, s->cur_exp + GC5035_MARGIN, GC5035_VTS_MAX);
++			__v4l2_ctrl_s_ctrl(s->ctrl_vblank, s->cur_vts - s->cur_mode->height);
++		}
++		if (s->streaming) {
++			gc5035_write_vts(s, s->cur_vts);
++			gc5035_write_exposure(s, s->cur_exp);
++		}
++		break;
++	case V4L2_CID_ANALOGUE_GAIN:
++		s->cur_gain = ctrl->val;
++		if (s->streaming)
++			gc5035_write_gain(s, s->cur_gain);
++		break;
++	case V4L2_CID_VBLANK:
++		s->cur_vts = s->cur_mode->height + ctrl->val;
++		__v4l2_ctrl_modify_range(s->ctrl_exposure, GC5035_EXP_MIN,
++					 s->cur_vts - GC5035_MARGIN, 1,
++					 clamp(s->cur_exp, GC5035_EXP_MIN, (int)(s->cur_vts - GC5035_MARGIN)));
++		s->cur_exp = s->ctrl_exposure->val;
++		if (s->streaming)
++			gc5035_write_vts(s, s->cur_vts);
++		break;
++	default:
++		return -EINVAL;
++	}
++	return 0;
++}
++
++static int gc5035_enum_mbus_code(struct v4l2_subdev *sd,
++			      struct v4l2_subdev_state *state,
++			      struct v4l2_subdev_mbus_code_enum *code)
++{
++	if (code->index)
++		return -EINVAL;
++	code->code = GC5035_MBUS_CODE;
++	return 0;
++}
++
++static int gc5035_enum_frame_size(struct v4l2_subdev *sd,
++			       struct v4l2_subdev_state *state,
++			       struct v4l2_subdev_frame_size_enum *fse)
++{
++	if (fse->index || fse->code != GC5035_MBUS_CODE)
++		return -EINVAL;
++	fse->min_width = GC5035_MODE_WIDTH;
++	fse->max_width = GC5035_MODE_WIDTH;
++	fse->min_height = GC5035_MODE_HEIGHT;
++	fse->max_height = GC5035_MODE_HEIGHT;
++	return 0;
++}
++
++static int gc5035_set_fmt(struct v4l2_subdev *sd, struct v4l2_subdev_state *state,
++		       struct v4l2_subdev_format *fmt)
++{
++	struct gc5035_sensor *s = to_gc5035(sd);
++	const struct gc5035_mode *mode;
++	struct v4l2_mbus_framefmt *mf;
++
++	mode = v4l2_find_nearest_size(gc5035_modes, ARRAY_SIZE(gc5035_modes),
++				      width, height,
++				      fmt->format.width, fmt->format.height);
++	fmt->format.code = GC5035_MBUS_CODE;
++	fmt->format.width = mode->width;
++	fmt->format.height = mode->height;
++	fmt->format.field = V4L2_FIELD_NONE;
++	fmt->format.colorspace = V4L2_COLORSPACE_SRGB;
++	fmt->format.xfer_func = V4L2_XFER_FUNC_DEFAULT;
++	fmt->format.ycbcr_enc = V4L2_YCBCR_ENC_DEFAULT;
++	fmt->format.quantization = V4L2_QUANTIZATION_DEFAULT;
++
++	mf = v4l2_subdev_state_get_format(state, 0);
++	*mf = fmt->format;
++
++	if (fmt->which == V4L2_SUBDEV_FORMAT_ACTIVE)
++		s->cur_mode = mode;
++	return 0;
++}
++
++static int gc5035_init_state(struct v4l2_subdev *sd, struct v4l2_subdev_state *state)
++{
++	struct v4l2_mbus_framefmt *mf = v4l2_subdev_state_get_format(state, 0);
++
++	mf->code = GC5035_MBUS_CODE;
++	mf->width = GC5035_MODE_WIDTH;
++	mf->height = GC5035_MODE_HEIGHT;
++	mf->field = V4L2_FIELD_NONE;
++	mf->colorspace = V4L2_COLORSPACE_SRGB;
++	mf->xfer_func = V4L2_XFER_FUNC_DEFAULT;
++	mf->ycbcr_enc = V4L2_YCBCR_ENC_DEFAULT;
++	mf->quantization = V4L2_QUANTIZATION_DEFAULT;
++	return 0;
++}
++
++static const struct v4l2_ctrl_ops gc5035_ctrl_ops = {
++	.s_ctrl = gc5035_s_ctrl,
++};
++
++static const struct v4l2_subdev_video_ops gc5035_video_ops = {
++	.s_stream = gc5035_s_stream,
++};
++
++static const struct v4l2_subdev_pad_ops gc5035_pad_ops = {
++	.enum_mbus_code = gc5035_enum_mbus_code,
++	.enum_frame_size = gc5035_enum_frame_size,
++	.get_fmt = v4l2_subdev_get_fmt,
++	.set_fmt = gc5035_set_fmt,
++};
++
++static const struct v4l2_subdev_ops gc5035_subdev_ops = {
++	.video = &gc5035_video_ops,
++	.pad = &gc5035_pad_ops,
++};
++
++static const struct v4l2_subdev_internal_ops gc5035_internal_ops = {
++	.init_state = gc5035_init_state,
++};
++
++static const struct media_entity_operations gc5035_entity_ops = {
++	.link_validate = v4l2_subdev_link_validate,
++};
++
++static int gc5035_init_controls(struct gc5035_sensor *s)
++{
++	static const s64 link_freq_menu[] = { GC5035_LINK_FREQ };
++	struct v4l2_ctrl_handler *hdl = &s->ctrl_handler;
++	struct v4l2_ctrl *ctrl;
++	s64 hblank = (s64)1468 - (s64)s->cur_mode->width;
++
++	v4l2_ctrl_handler_init(hdl, 7);
++	hdl->lock = &s->mutex;
++
++	ctrl = v4l2_ctrl_new_int_menu(hdl, NULL, V4L2_CID_LINK_FREQ, 0, 0, link_freq_menu);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	ctrl = v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_PIXEL_RATE, 0, GC5035_PIXEL_RATE, 1, GC5035_PIXEL_RATE);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	ctrl = v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_HBLANK, hblank, hblank, 1, hblank);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	s->ctrl_vblank = v4l2_ctrl_new_std(hdl, &gc5035_ctrl_ops, V4L2_CID_VBLANK,
++					   GC5035_VBLANK_MIN, GC5035_VBLANK_MAX, GC5035_VBLANK_STEP, GC5035_VBLANK_MIN);
++	if (s->ctrl_vblank && !GC5035_AUTO_EXTEND_VTS)
++		s->ctrl_vblank->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	s->ctrl_exposure = v4l2_ctrl_new_std(hdl, &gc5035_ctrl_ops, V4L2_CID_EXPOSURE,
++					     GC5035_EXP_MIN, s->cur_mode->vts_def - GC5035_MARGIN,
++					     1, GC5035_EXP_DEF);
++
++	v4l2_ctrl_new_std(hdl, &gc5035_ctrl_ops, V4L2_CID_ANALOGUE_GAIN,
++			  GC5035_GAIN_MIN, GC5035_GAIN_MAX, GC5035_GAIN_STEP, GC5035_GAIN_DEF);
++
++	if (hdl->error) {
++		int ret = hdl->error;
++
++		v4l2_ctrl_handler_free(hdl);
++		return ret;
++	}
++
++	s->subdev.ctrl_handler = hdl;
++	return 0;
++}
++
++static int gc5035_parse_fwnode(struct gc5035_sensor *s)
++{
++	struct fwnode_handle *ep;
++	struct v4l2_fwnode_endpoint ep_cfg = {
++		.bus_type = V4L2_MBUS_CSI2_DPHY,
++	};
++	int ret;
++
++	ep = fwnode_graph_get_endpoint_by_id(dev_fwnode(s->dev), 0, 0,
++					     FWNODE_GRAPH_ENDPOINT_NEXT);
++	if (!ep)
++		return dev_err_probe(s->dev, -EINVAL, "missing port endpoint\n");
++
++	ret = v4l2_fwnode_endpoint_parse(ep, &ep_cfg);
++	if (ret) {
++		dev_err(s->dev, "failed to parse endpoint: %d\n", ret);
++		goto out;
++	}
++	if (ep_cfg.bus_type != V4L2_MBUS_CSI2_DPHY) {
++		dev_err(s->dev, "unsupported bus type %u\n", ep_cfg.bus_type);
++		ret = -EINVAL;
++		goto out;
++	}
++	if (ep_cfg.bus.mipi_csi2.num_data_lanes != GC5035_LANES) {
++		dev_err(s->dev, "data-lanes count %u != expected %u\n",
++			ep_cfg.bus.mipi_csi2.num_data_lanes, GC5035_LANES);
++		ret = -EINVAL;
++		goto out;
++	}
++
++out:
++	fwnode_handle_put(ep);
++	return ret;
++}
++
++static int gc5035_probe(struct i2c_client *client)
++{
++	struct device *dev = &client->dev;
++	struct gc5035_sensor *s;
++	int ret;
++
++	s = devm_kzalloc(dev, sizeof(*s), GFP_KERNEL);
++	if (!s)
++		return -ENOMEM;
++	s->dev = dev;
++	s->client = client;
++	s->cur_mode = &gc5035_modes[0];
++	s->cur_vts = s->cur_mode->vts_def;
++	s->cur_exp = GC5035_EXP_DEF;
++	s->cur_gain = GC5035_GAIN_DEF;
++	s->dgain_ratio = 256;
++
++	ret = gc5035_parse_fwnode(s);
++	if (ret)
++		return ret;
++
++	s->mclk = devm_clk_get(dev, "mclk");
++	if (IS_ERR(s->mclk))
++		return dev_err_probe(dev, PTR_ERR(s->mclk), "failed to get mclk\n");
++
++	s->avdd = devm_regulator_get(dev, "avdd");
++	if (IS_ERR(s->avdd))
++		return dev_err_probe(dev, PTR_ERR(s->avdd), "failed to get avdd\n");
++	s->dovdd = devm_regulator_get(dev, "dovdd");
++	if (IS_ERR(s->dovdd))
++		return dev_err_probe(dev, PTR_ERR(s->dovdd), "failed to get dovdd\n");
++	s->dvdd = devm_regulator_get_optional(dev, "dvdd");
++	if (IS_ERR(s->dvdd)) {
++		if (PTR_ERR(s->dvdd) == -ENODEV)
++			return dev_err_probe(dev, -ENODEV, "missing required dvdd-supply\n");
++		return PTR_ERR(s->dvdd);
++	}
++	s->rst = devm_gpiod_get(dev, "reset", GPIOD_OUT_LOW);
++	if (IS_ERR(s->rst))
++		return dev_err_probe(dev, PTR_ERR(s->rst), "failed to get reset-gpios\n");
++
++	s->pinctrl = devm_pinctrl_get(dev);
++	if (IS_ERR(s->pinctrl))
++		s->pinctrl = NULL;
++	if (s->pinctrl) {
++		struct pinctrl_state *st;
++
++		st = pinctrl_lookup_state(s->pinctrl, "mclk-on");
++		s->pins_mclk_on = IS_ERR(st) ? NULL : st;
++		st = pinctrl_lookup_state(s->pinctrl, "mclk-off");
++		s->pins_mclk_off = IS_ERR(st) ? NULL : st;
++	}
++
++	v4l2_i2c_subdev_init(&s->subdev, client, &gc5035_subdev_ops);
++	s->subdev.dev = dev;
++	s->subdev.internal_ops = &gc5035_internal_ops;
++	s->subdev.flags |= V4L2_SUBDEV_FL_HAS_DEVNODE;
++	s->subdev.entity.ops = &gc5035_entity_ops;
++	s->subdev.entity.function = MEDIA_ENT_F_CAM_SENSOR;
++	s->pad.flags = MEDIA_PAD_FL_SOURCE;
++
++	mutex_init(&s->mutex);
++
++	ret = gc5035_init_controls(s);
++	if (ret)
++		goto err_mutex;
++
++	ret = media_entity_pads_init(&s->subdev.entity, 1, &s->pad);
++	if (ret)
++		goto err_ctrl;
++
++	s->subdev.state_lock = &s->mutex;
++	ret = v4l2_subdev_init_finalize(&s->subdev);
++	if (ret)
++		goto err_entity;
++
++	ret = gc5035_power_on(s);
++	if (ret)
++		goto err_finalize;
++	usleep_range(2000, 3000);
++	ret = gc5035_check_id(s);
++	gc5035_power_off(s);
++	if (ret) {
++		dev_info(dev, "GC5035 ID check failed at 0x%02x\n", client->addr);
++		ret = -ENODEV;
++		goto err_finalize;
++	}
++
++	pm_runtime_enable(dev);
++	pm_runtime_set_suspended(dev);
++
++	ret = v4l2_async_register_subdev_sensor(&s->subdev);
++	if (ret)
++		goto err_pm;
++
++	dev_info(dev, "registered gc5035 V4L2 subdev\n");
++	return 0;
++
++err_pm:
++	pm_runtime_disable(dev);
++err_finalize:
++	v4l2_subdev_cleanup(&s->subdev);
++err_entity:
++	media_entity_cleanup(&s->subdev.entity);
++err_ctrl:
++	v4l2_ctrl_handler_free(&s->ctrl_handler);
++err_mutex:
++	mutex_destroy(&s->mutex);
++	return ret;
++}
++
++static void gc5035_remove(struct i2c_client *client)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(client);
++	struct gc5035_sensor *s = to_gc5035(sd);
++
++	v4l2_async_unregister_subdev(&s->subdev);
++	v4l2_subdev_cleanup(&s->subdev);
++	media_entity_cleanup(&s->subdev.entity);
++	v4l2_ctrl_handler_free(&s->ctrl_handler);
++	mutex_destroy(&s->mutex);
++
++	pm_runtime_disable(&client->dev);
++	if (s->powered)
++		gc5035_power_off(s);
++	pm_runtime_set_suspended(&client->dev);
++}
++
++static const struct of_device_id gc5035_of_match[] = {
++	{ .compatible = "galaxy,gc5035" },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(of, gc5035_of_match);
++
++static const struct i2c_device_id gc5035_id_table[] = {
++	{ "gc5035", 0 },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(i2c, gc5035_id_table);
++
++static const struct dev_pm_ops gc5035_pm_ops = {
++	SET_RUNTIME_PM_OPS(gc5035_runtime_suspend, gc5035_runtime_resume, NULL)
++};
++
++static struct i2c_driver gc5035_i2c_driver = {
++	.driver = {
++		.name = "gc5035",
++		.pm = &gc5035_pm_ops,
++		.of_match_table = gc5035_of_match,
++	},
++	.probe = gc5035_probe,
++	.remove = gc5035_remove,
++	.id_table = gc5035_id_table,
++};
++
++module_i2c_driver(gc5035_i2c_driver);
++
++MODULE_DESCRIPTION("GalaxyCore GC5035 RAW10 sensor (Redmi 9A front)");
++MODULE_LICENSE("GPL");
+diff --git a/drivers/media/i2c/gt9769af.c b/drivers/media/i2c/gt9769af.c
+new file mode 100644
+index 000000000..396a37da0
+--- /dev/null
++++ b/drivers/media/i2c/gt9769af.c
+@@ -0,0 +1,294 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Mainline V4L2 subdev driver for the GT9769AF camera voice coil motor.
++ *
++ * Protocol derived from MT6765 dandelion stock 4.19 vendor driver
++ * (drivers/misc/mediatek/lens/main/common/gt9769af/GT9769AF.c):
++ *   - 7-bit I2C address 0x0c (vendor macro AF_I2C_SLAVE_ADDR = 0x18 shifted >>1)
++ *   - Position write is 3 bytes: { 0x03, val >> 8, val & 0xff } (register 0x03
++ *     followed by big-endian 16-bit position value). Completely different from
++ *     CN3927AF / DW9714 2-byte BE16<<4 format.
++ *   - On first move after open (vendor "*g_pAF_Opened == 1") vendor runs
++ *     gt9769_init():
++ *       { 0x02, 0x02 }, delay 5ms
++ *       { 0x06, 0x61 } (AAC4 mode)
++ *       { 0x07, 0x3f } (T = 12ms)
++ *
++ * Compatible is deliberately "mediatek,gt9769af" (NOT generic dandelion
++ * "mediatek,camera_main_af") so it only binds after confirming the SKU VCM model.
++ * Supply: "vldo28" ("vldo28-supply" or "vcc-supply") = AF regulator ldo-vldo28.
++ */
++
++#include <linux/delay.h>
++#include <linux/i2c.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/pm_runtime.h>
++#include <linux/regulator/consumer.h>
++#include <media/v4l2-ctrls.h>
++#include <media/v4l2-device.h>
++#include <media/v4l2-event.h>
++
++#define GT9769AF_NAME		"gt9769af"
++#define GT9769AF_MAX_POS	1023
++#define GT9769AF_STEP		1
++
++struct gt9769af_device {
++	struct i2c_client *client;
++	struct v4l2_ctrl_handler ctrls;
++	struct v4l2_subdev sd;
++	struct regulator *vldo28;
++	struct mutex lock;
++	u16 current_pos;
++	bool needs_init;
++	bool powered;
++};
++
++static inline struct gt9769af_device *sd_to_gt9769af(struct v4l2_subdev *sd)
++{
++	return container_of(sd, struct gt9769af_device, sd);
++}
++
++static int gt9769af_write_cmd2(struct i2c_client *client, u8 reg, u8 val)
++{
++	u8 cmd[2] = { reg, val };
++	int ret = i2c_master_send(client, cmd, sizeof(cmd));
++
++	return ret == sizeof(cmd) ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int gt9769af_write_pos(struct i2c_client *client, u16 pos)
++{
++	u8 cmd[3] = { 0x03, (u8)(pos >> 8), (u8)(pos & 0xff) };
++	int ret = i2c_master_send(client, cmd, sizeof(cmd));
++
++	return ret == sizeof(cmd) ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int gt9769af_init_chip(struct gt9769af_device *priv)
++{
++	int ret;
++
++	ret = gt9769af_write_cmd2(priv->client, 0x02, 0x02);
++	if (ret)
++		return ret;
++	msleep(5);
++	ret = gt9769af_write_cmd2(priv->client, 0x06, 0x61);
++	if (ret)
++		return ret;
++	return gt9769af_write_cmd2(priv->client, 0x07, 0x3f);
++}
++
++static int gt9769af_move(struct gt9769af_device *priv, u16 target)
++{
++	int ret;
++
++	if (target > GT9769AF_MAX_POS)
++		return -EINVAL;
++
++	if (priv->needs_init) {
++		ret = gt9769af_init_chip(priv);
++		if (ret)
++			return ret;
++		priv->needs_init = false;
++	}
++
++	ret = gt9769af_write_pos(priv->client, target);
++	if (ret)
++		return ret;
++
++	priv->current_pos = target;
++	return 0;
++}
++
++static int gt9769af_set_ctrl(struct v4l2_ctrl *ctrl)
++{
++	struct gt9769af_device *priv =
++		container_of(ctrl->handler, struct gt9769af_device, ctrls);
++	int ret;
++
++	mutex_lock(&priv->lock);
++	if (ctrl->id == V4L2_CID_FOCUS_ABSOLUTE)
++		ret = gt9769af_move(priv, ctrl->val);
++	else
++		ret = -EINVAL;
++	mutex_unlock(&priv->lock);
++
++	return ret;
++}
++
++static const struct v4l2_ctrl_ops gt9769af_ctrl_ops = {
++	.s_ctrl = gt9769af_set_ctrl,
++};
++
++static int gt9769af_open(struct v4l2_subdev *sd, struct v4l2_subdev_fh *fh)
++{
++	int ret = pm_runtime_resume_and_get(sd->dev);
++
++	return ret < 0 ? ret : 0;
++}
++
++static int gt9769af_close(struct v4l2_subdev *sd, struct v4l2_subdev_fh *fh)
++{
++	pm_runtime_put(sd->dev);
++	return 0;
++}
++
++static const struct v4l2_subdev_internal_ops gt9769af_int_ops = {
++	.open = gt9769af_open,
++	.close = gt9769af_close,
++};
++
++static const struct v4l2_subdev_core_ops gt9769af_core_ops = {
++	.log_status = v4l2_ctrl_subdev_log_status,
++	.subscribe_event = v4l2_ctrl_subdev_subscribe_event,
++	.unsubscribe_event = v4l2_event_subdev_unsubscribe,
++};
++
++static const struct v4l2_subdev_ops gt9769af_ops = {
++	.core = &gt9769af_core_ops,
++};
++
++static int gt9769af_pm_suspend(struct device *dev)
++{
++	struct i2c_client *client = to_i2c_client(dev);
++	struct gt9769af_device *priv = i2c_get_clientdata(client);
++	int ret;
++
++	mutex_lock(&priv->lock);
++	ret = regulator_disable(priv->vldo28);
++	if (!ret) {
++		priv->powered = false;
++		priv->needs_init = true;
++	} else {
++		dev_err(dev, "failed to disable vldo28: %d\n", ret);
++	}
++	mutex_unlock(&priv->lock);
++
++	return ret;
++}
++
++static int gt9769af_pm_resume(struct device *dev)
++{
++	struct i2c_client *client = to_i2c_client(dev);
++	struct gt9769af_device *priv = i2c_get_clientdata(client);
++	int ret;
++
++	mutex_lock(&priv->lock);
++	if (!priv->powered) {
++		ret = regulator_enable(priv->vldo28);
++		if (ret) {
++			mutex_unlock(&priv->lock);
++			return ret;
++		}
++		usleep_range(12000, 14000);
++		priv->powered = true;
++		priv->needs_init = true;
++	}
++	mutex_unlock(&priv->lock);
++
++	return 0;
++}
++
++static int gt9769af_probe(struct i2c_client *client)
++{
++	struct gt9769af_device *priv;
++	struct v4l2_ctrl_handler *hdl;
++	int ret;
++
++	priv = devm_kzalloc(&client->dev, sizeof(*priv), GFP_KERNEL);
++	if (!priv)
++		return -ENOMEM;
++
++	priv->client = client;
++	mutex_init(&priv->lock);
++
++	priv->vldo28 = devm_regulator_get_optional(&client->dev, "vldo28");
++	if (PTR_ERR(priv->vldo28) == -ENODEV)
++		priv->vldo28 = devm_regulator_get_optional(&client->dev, "vcc");
++	if (IS_ERR(priv->vldo28))
++		return dev_err_probe(&client->dev, PTR_ERR(priv->vldo28),
++				     "missing vldo28-supply regulator\n");
++
++	v4l2_i2c_subdev_init(&priv->sd, client, &gt9769af_ops);
++	priv->sd.flags |= V4L2_SUBDEV_FL_HAS_DEVNODE | V4L2_SUBDEV_FL_HAS_EVENTS;
++	priv->sd.internal_ops = &gt9769af_int_ops;
++
++	hdl = &priv->ctrls;
++	v4l2_ctrl_handler_init(hdl, 1);
++	v4l2_ctrl_new_std(hdl, &gt9769af_ctrl_ops, V4L2_CID_FOCUS_ABSOLUTE,
++			  0, GT9769AF_MAX_POS, GT9769AF_STEP, 0);
++	if (hdl->error) {
++		ret = hdl->error;
++		goto err_ctrls;
++	}
++	priv->sd.ctrl_handler = hdl;
++
++	priv->sd.entity.function = MEDIA_ENT_F_LENS;
++	ret = media_entity_pads_init(&priv->sd.entity, 0, NULL);
++	if (ret)
++		goto err_ctrls;
++
++	ret = v4l2_async_register_subdev(&priv->sd);
++	if (ret)
++		goto err_entity;
++
++	pm_runtime_set_active(&client->dev);
++	pm_runtime_enable(&client->dev);
++	pm_runtime_idle(&client->dev);
++
++	return 0;
++
++err_entity:
++	media_entity_cleanup(&priv->sd.entity);
++err_ctrls:
++	v4l2_ctrl_handler_free(hdl);
++	return ret;
++}
++
++static void gt9769af_remove(struct i2c_client *client)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(client);
++	struct gt9769af_device *priv = sd_to_gt9769af(sd);
++
++	pm_runtime_disable(&client->dev);
++	if (!pm_runtime_status_suspended(&client->dev))
++		regulator_disable(priv->vldo28);
++	pm_runtime_set_suspended(&client->dev);
++
++	v4l2_async_unregister_subdev(&priv->sd);
++	v4l2_ctrl_handler_free(&priv->ctrls);
++	media_entity_cleanup(&priv->sd.entity);
++}
++
++static const struct dev_pm_ops gt9769af_pm_ops = {
++	SET_SYSTEM_SLEEP_PM_OPS(gt9769af_pm_suspend, gt9769af_pm_resume)
++	SET_RUNTIME_PM_OPS(gt9769af_pm_suspend, gt9769af_pm_resume, NULL)
++};
++
++static const struct i2c_device_id gt9769af_id_table[] = {
++	{ .name = GT9769AF_NAME },
++	{ }
++};
++MODULE_DEVICE_TABLE(i2c, gt9769af_id_table);
++
++static const struct of_device_id gt9769af_of_table[] = {
++	{ .compatible = "mediatek,gt9769af" },
++	{ }
++};
++MODULE_DEVICE_TABLE(of, gt9769af_of_table);
++
++static struct i2c_driver gt9769af_i2c_driver = {
++	.driver = {
++		.name = GT9769AF_NAME,
++		.pm = &gt9769af_pm_ops,
++		.of_match_table = gt9769af_of_table,
++	},
++	.probe = gt9769af_probe,
++	.remove = gt9769af_remove,
++	.id_table = gt9769af_id_table,
++};
++module_i2c_driver(gt9769af_i2c_driver);
++
++MODULE_DESCRIPTION("GT9769AF voice coil motor V4L2 driver");
++MODULE_LICENSE("GPL");
+diff --git a/drivers/media/i2c/hi1337.c b/drivers/media/i2c/hi1337.c
+new file mode 100644
+index 000000000..422da9ffd
+--- /dev/null
++++ b/drivers/media/i2c/hi1337.c
+@@ -0,0 +1,1224 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Hynix HI1337 RAW10 sensor (Redmi 9A main)
++ * Ported from stock 4.19 driver: hynix_hi1337_i/hynix_hi1337_i_Sensor.c
++ *
++ * Extraction notes:
++ * 16-bit reg addr. Tables write 16-bit data (4-byte msg); 0x020D and 0x0213 write 1-byte data.
++ * Raw chip ID at 0x0716/0x0717 is 0x1337 (stock _II adds +1, _III adds +2 in return_sensor_id).
++ * Preview MIPI 720Mbps x 4Lane -> link_freq=360MHz DDR, pixel_rate=288MHz, HTS=2880, VTS=3322 (30.10fps).
++ * analogue_gain ctrl uses stock BASEGAIN=64 scale (64=1x, reg_gain=gain/4-16).
++ *
++ * DT supplies: "avdd", "dovdd", "dvdd"
++ * DT clock: clock-names = "mclk" (24 MHz)
++ * DT reset-gpios: MUST use flag 0 (GPIO_ACTIVE_HIGH) — driver sets physical levels
++ * directly to match stock Vol_Low/Vol_High and powers off with physical low.
++ */
++
++#include <linux/clk.h>
++#include <linux/delay.h>
++#include <linux/err.h>
++#include <linux/gpio/consumer.h>
++#include <linux/i2c.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/pinctrl/consumer.h>
++#include <linux/pm_runtime.h>
++#include <linux/regulator/consumer.h>
++#include <media/media-entity.h>
++#include <media/v4l2-async.h>
++#include <media/v4l2-common.h>
++#include <media/v4l2-ctrls.h>
++#include <media/v4l2-fwnode.h>
++#include <media/v4l2-subdev.h>
++
++#define HI1337_MBUS_CODE		MEDIA_BUS_FMT_SGRBG10_1X10
++#define HI1337_LANES		4
++#define HI1337_LINK_FREQ		360000000ULL
++#define HI1337_PIXEL_RATE		288000000ULL
++#define HI1337_CHIP_ID		0x1337
++#define HI1337_MARGIN		7
++#define HI1337_MODE_WIDTH		2104
++#define HI1337_MODE_HEIGHT		1560
++#define HI1337_VTS_MAX		65535
++#define HI1337_EXP_MIN		7
++#define HI1337_EXP_DEF		1661
++#define HI1337_VBLANK_MIN		1762
++#define HI1337_VBLANK_MAX		63975
++#define HI1337_GAIN_MIN		64
++#define HI1337_GAIN_MAX		1024
++#define HI1337_GAIN_STEP		4
++#define HI1337_GAIN_DEF		64
++#define HI1337_VBLANK_STEP		1
++#define HI1337_AUTO_EXTEND_VTS	1
++
++struct hi1337_mode {
++	u32 width;
++	u32 height;
++	u32 hts_def;
++	u32 vts_def;
++	u64 pixel_rate;
++	u64 link_freq;
++};
++
++static const struct hi1337_mode hi1337_modes[] = {
++	{
++		.width = HI1337_MODE_WIDTH,
++		.height = HI1337_MODE_HEIGHT,
++		.hts_def = 2880,
++		.vts_def = 3322,
++		.pixel_rate = HI1337_PIXEL_RATE,
++		.link_freq = HI1337_LINK_FREQ,
++	},
++};
++
++struct reg16 {
++	u16 reg;
++	u16 val;
++};
++
++static const struct reg16 hi1337_init_regs[] = {
++	{ 0x0790, 0x0100 }, { 0x2000, 0x0000 }, { 0x2002, 0x0058 }, { 0x2006, 0x40b2 },
++	{ 0x2008, 0xb05c }, { 0x200a, 0x8446 }, { 0x200c, 0x40b2 }, { 0x200e, 0xb082 },
++	{ 0x2010, 0x8450 }, { 0x2012, 0x40b2 }, { 0x2014, 0xb0a0 }, { 0x2016, 0x84c6 },
++	{ 0x2018, 0x40b2 }, { 0x201a, 0xb0ec }, { 0x201c, 0x8470 }, { 0x201e, 0x40b2 },
++	{ 0x2020, 0xb112 }, { 0x2022, 0x84b4 }, { 0x2024, 0x40b2 }, { 0x2026, 0xb14e },
++	{ 0x2028, 0x84b0 }, { 0x202a, 0x40b2 }, { 0x202c, 0xb17c }, { 0x202e, 0x84b8 },
++	{ 0x2030, 0x40b2 }, { 0x2032, 0xb1b2 }, { 0x2034, 0x847c }, { 0x2036, 0x40b2 },
++	{ 0x2038, 0xb420 }, { 0x203a, 0x8478 }, { 0x203c, 0x40b2 }, { 0x203e, 0xb4b4 },
++	{ 0x2040, 0x8476 }, { 0x2042, 0x40b2 }, { 0x2044, 0xb530 }, { 0x2046, 0x847e },
++	{ 0x2048, 0x40b2 }, { 0x204a, 0xb640 }, { 0x204c, 0x843a }, { 0x204e, 0x40b2 },
++	{ 0x2050, 0xb822 }, { 0x2052, 0x845c }, { 0x2054, 0x40b2 }, { 0x2056, 0xb852 },
++	{ 0x2058, 0x845e }, { 0x205a, 0x4130 }, { 0x205c, 0x1292 }, { 0x205e, 0xd016 },
++	{ 0x2060, 0xb3d2 }, { 0x2062, 0x0b00 }, { 0x2064, 0x2002 }, { 0x2066, 0xd2e2 },
++	{ 0x2068, 0x0381 }, { 0x206a, 0x93c2 }, { 0x206c, 0x0263 }, { 0x206e, 0x2001 },
++	{ 0x2070, 0x4130 }, { 0x2072, 0x422d }, { 0x2074, 0x403e }, { 0x2076, 0x879e },
++	{ 0x2078, 0x403f }, { 0x207a, 0x192a }, { 0x207c, 0x1292 }, { 0x207e, 0x843e },
++	{ 0x2080, 0x3ff7 }, { 0x2082, 0xb3d2 }, { 0x2084, 0x0267 }, { 0x2086, 0x2403 },
++	{ 0x2088, 0xd0f2 }, { 0x208a, 0x0040 }, { 0x208c, 0x0381 }, { 0x208e, 0x90f2 },
++	{ 0x2090, 0x0010 }, { 0x2092, 0x0260 }, { 0x2094, 0x2002 }, { 0x2096, 0x1292 },
++	{ 0x2098, 0x84bc }, { 0x209a, 0x1292 }, { 0x209c, 0xd020 }, { 0x209e, 0x4130 },
++	{ 0x20a0, 0x1292 }, { 0x20a2, 0x8470 }, { 0x20a4, 0x1292 }, { 0x20a6, 0x8452 },
++	{ 0x20a8, 0x0900 }, { 0x20aa, 0x7118 }, { 0x20ac, 0x1292 }, { 0x20ae, 0x848e },
++	{ 0x20b0, 0x0900 }, { 0x20b2, 0x7112 }, { 0x20b4, 0x0800 }, { 0x20b6, 0x7a20 },
++	{ 0x20b8, 0x4292 }, { 0x20ba, 0x86ee }, { 0x20bc, 0x7334 }, { 0x20be, 0x0f00 },
++	{ 0x20c0, 0x7304 }, { 0x20c2, 0x421f }, { 0x20c4, 0x8620 }, { 0x20c6, 0x1292 },
++	{ 0x20c8, 0x846e }, { 0x20ca, 0x1292 }, { 0x20cc, 0x8488 }, { 0x20ce, 0x0b00 },
++	{ 0x20d0, 0x7114 }, { 0x20d2, 0x0002 }, { 0x20d4, 0x1292 }, { 0x20d6, 0x848c },
++	{ 0x20d8, 0x1292 }, { 0x20da, 0x8454 }, { 0x20dc, 0x43c2 }, { 0x20de, 0x85f6 },
++	{ 0x20e0, 0x4292 }, { 0x20e2, 0x0c34 }, { 0x20e4, 0x0202 }, { 0x20e6, 0x1292 },
++	{ 0x20e8, 0x8444 }, { 0x20ea, 0x4130 }, { 0x20ec, 0x4392 }, { 0x20ee, 0x7360 },
++	{ 0x20f0, 0xb3d2 }, { 0x20f2, 0x0b00 }, { 0x20f4, 0x2402 }, { 0x20f6, 0xc2e2 },
++	{ 0x20f8, 0x0381 }, { 0x20fa, 0x0900 }, { 0x20fc, 0x732c }, { 0x20fe, 0x4382 },
++	{ 0x2100, 0x7360 }, { 0x2102, 0x422d }, { 0x2104, 0x403e }, { 0x2106, 0x8700 },
++	{ 0x2108, 0x403f }, { 0x210a, 0x86f8 }, { 0x210c, 0x1292 }, { 0x210e, 0x843e },
++	{ 0x2110, 0x4130 }, { 0x2112, 0x4f0c }, { 0x2114, 0x403f }, { 0x2116, 0x0267 },
++	{ 0x2118, 0xf0ff }, { 0x211a, 0xffdf }, { 0x211c, 0x0000 }, { 0x211e, 0xf0ff },
++	{ 0x2120, 0xffef }, { 0x2122, 0x0000 }, { 0x2124, 0x421d }, { 0x2126, 0x84b0 },
++	{ 0x2128, 0x403e }, { 0x212a, 0x06f9 }, { 0x212c, 0x4c0f }, { 0x212e, 0x1292 },
++	{ 0x2130, 0x84ac }, { 0x2132, 0x4f4e }, { 0x2134, 0xb31e }, { 0x2136, 0x2403 },
++	{ 0x2138, 0xd0f2 }, { 0x213a, 0x0020 }, { 0x213c, 0x0267 }, { 0x213e, 0xb32e },
++	{ 0x2140, 0x2403 }, { 0x2142, 0xd0f2 }, { 0x2144, 0x0010 }, { 0x2146, 0x0267 },
++	{ 0x2148, 0xc3e2 }, { 0x214a, 0x0267 }, { 0x214c, 0x4130 }, { 0x214e, 0x120b },
++	{ 0x2150, 0x120a }, { 0x2152, 0x403a }, { 0x2154, 0x1140 }, { 0x2156, 0x1292 },
++	{ 0x2158, 0xd080 }, { 0x215a, 0x430b }, { 0x215c, 0x4a0f }, { 0x215e, 0x532a },
++	{ 0x2160, 0x1292 }, { 0x2162, 0x84a4 }, { 0x2164, 0x4f0e }, { 0x2166, 0x430f },
++	{ 0x2168, 0x5e82 }, { 0x216a, 0x870c }, { 0x216c, 0x6f82 }, { 0x216e, 0x870e },
++	{ 0x2170, 0x531b }, { 0x2172, 0x923b }, { 0x2174, 0x2bf3 }, { 0x2176, 0x413a },
++	{ 0x2178, 0x413b }, { 0x217a, 0x4130 }, { 0x217c, 0xf0f2 }, { 0x217e, 0x007f },
++	{ 0x2180, 0x0267 }, { 0x2182, 0x421d }, { 0x2184, 0x84b6 }, { 0x2186, 0x403e },
++	{ 0x2188, 0x01f9 }, { 0x218a, 0x1292 }, { 0x218c, 0x84ac }, { 0x218e, 0x4f4e },
++	{ 0x2190, 0xf35f }, { 0x2192, 0x2403 }, { 0x2194, 0xd0f2 }, { 0x2196, 0xff80 },
++	{ 0x2198, 0x0267 }, { 0x219a, 0xb36e }, { 0x219c, 0x2404 }, { 0x219e, 0xd0f2 },
++	{ 0x21a0, 0x0040 }, { 0x21a2, 0x0267 }, { 0x21a4, 0x3c03 }, { 0x21a6, 0xf0f2 },
++	{ 0x21a8, 0xffbf }, { 0x21aa, 0x0267 }, { 0x21ac, 0xc2e2 }, { 0x21ae, 0x0267 },
++	{ 0x21b0, 0x4130 }, { 0x21b2, 0x120b }, { 0x21b4, 0x120a }, { 0x21b6, 0x8231 },
++	{ 0x21b8, 0x430b }, { 0x21ba, 0x93c2 }, { 0x21bc, 0x0c0a }, { 0x21be, 0x2404 },
++	{ 0x21c0, 0xb3d2 }, { 0x21c2, 0x0b05 }, { 0x21c4, 0x2401 }, { 0x21c6, 0x431b },
++	{ 0x21c8, 0x422d }, { 0x21ca, 0x403e }, { 0x21cc, 0x192a }, { 0x21ce, 0x403f },
++	{ 0x21d0, 0x879e }, { 0x21d2, 0x1292 }, { 0x21d4, 0x843e }, { 0x21d6, 0x930b },
++	{ 0x21d8, 0x20f4 }, { 0x21da, 0x93e2 }, { 0x21dc, 0x0241 }, { 0x21de, 0x24eb },
++	{ 0x21e0, 0x403a }, { 0x21e2, 0x0292 }, { 0x21e4, 0x4aa2 }, { 0x21e6, 0x0a00 },
++	{ 0x21e8, 0xb2e2 }, { 0x21ea, 0x0361 }, { 0x21ec, 0x2405 }, { 0x21ee, 0x4a2f },
++	{ 0x21f0, 0x1292 }, { 0x21f2, 0x8474 }, { 0x21f4, 0x4f82 }, { 0x21f6, 0x0a1c },
++	{ 0x21f8, 0x93c2 }, { 0x21fa, 0x0360 }, { 0x21fc, 0x34cd }, { 0x21fe, 0x430c },
++	{ 0x2200, 0x4c0f }, { 0x2202, 0x5f0f }, { 0x2204, 0x4f0d }, { 0x2206, 0x510d },
++	{ 0x2208, 0x4f0e }, { 0x220a, 0x5a0e }, { 0x220c, 0x4e1e }, { 0x220e, 0x0002 },
++	{ 0x2210, 0x4f1f }, { 0x2212, 0x192a }, { 0x2214, 0x1202 }, { 0x2216, 0xc232 },
++	{ 0x2218, 0x4303 }, { 0x221a, 0x4e82 }, { 0x221c, 0x0130 }, { 0x221e, 0x4f82 },
++	{ 0x2220, 0x0138 }, { 0x2222, 0x421e }, { 0x2224, 0x013a }, { 0x2226, 0x421f },
++	{ 0x2228, 0x013c }, { 0x222a, 0x4132 }, { 0x222c, 0x108e }, { 0x222e, 0x108f },
++	{ 0x2230, 0xef4e }, { 0x2232, 0xef0e }, { 0x2234, 0xf37f }, { 0x2236, 0xc312 },
++	{ 0x2238, 0x100f }, { 0x223a, 0x100e }, { 0x223c, 0x4e8d }, { 0x223e, 0x0000 },
++	{ 0x2240, 0x531c }, { 0x2242, 0x922c }, { 0x2244, 0x2bdd }, { 0x2246, 0xb3d2 },
++	{ 0x2248, 0x1921 }, { 0x224a, 0x2403 }, { 0x224c, 0x410f }, { 0x224e, 0x1292 },
++	{ 0x2250, 0x847e }, { 0x2252, 0x403b }, { 0x2254, 0x843e }, { 0x2256, 0x422d },
++	{ 0x2258, 0x410e }, { 0x225a, 0x403f }, { 0x225c, 0x1908 }, { 0x225e, 0x12ab },
++	{ 0x2260, 0x403d }, { 0x2262, 0x0005 }, { 0x2264, 0x403e }, { 0x2266, 0x0292 },
++	{ 0x2268, 0x403f }, { 0x226a, 0x85ec }, { 0x226c, 0x12ab }, { 0x226e, 0x421f },
++	{ 0x2270, 0x060e }, { 0x2272, 0x9f82 }, { 0x2274, 0x8628 }, { 0x2276, 0x288d },
++	{ 0x2278, 0x9382 }, { 0x227a, 0x060e }, { 0x227c, 0x248a }, { 0x227e, 0x90ba },
++	{ 0x2280, 0x0010 }, { 0x2282, 0x0000 }, { 0x2284, 0x2c0b }, { 0x2286, 0x93c2 },
++	{ 0x2288, 0x85f6 }, { 0x228a, 0x2008 }, { 0x228c, 0x403f }, { 0x228e, 0x06a7 },
++	{ 0x2290, 0xd0ff }, { 0x2292, 0x0007 }, { 0x2294, 0x0000 }, { 0x2296, 0xf0ff },
++	{ 0x2298, 0xfff8 }, { 0x229a, 0x0000 }, { 0x229c, 0x4392 }, { 0x229e, 0x8628 },
++	{ 0x22a0, 0x403f }, { 0x22a2, 0x06a7 }, { 0x22a4, 0xd2ef }, { 0x22a6, 0x0000 },
++	{ 0x22a8, 0xc2ef }, { 0x22aa, 0x0000 }, { 0x22ac, 0x93c2 }, { 0x22ae, 0x86e3 },
++	{ 0x22b0, 0x2068 }, { 0x22b2, 0xb0f2 }, { 0x22b4, 0x0040 }, { 0x22b6, 0x0b05 },
++	{ 0x22b8, 0x2461 }, { 0x22ba, 0xd3d2 }, { 0x22bc, 0x0410 }, { 0x22be, 0xb3e2 },
++	{ 0x22c0, 0x0381 }, { 0x22c2, 0x2089 }, { 0x22c4, 0x90b2 }, { 0x22c6, 0x0030 },
++	{ 0x22c8, 0x0a00 }, { 0x22ca, 0x2c52 }, { 0x22cc, 0x93c2 }, { 0x22ce, 0x85f6 },
++	{ 0x22d0, 0x204f }, { 0x22d2, 0x430e }, { 0x22d4, 0x430c }, { 0x22d6, 0x4c0f },
++	{ 0x22d8, 0x5f0f }, { 0x22da, 0x5f0f }, { 0x22dc, 0x5f0f }, { 0x22de, 0x4f1f },
++	{ 0x22e0, 0x8570 }, { 0x22e2, 0xf03f }, { 0x22e4, 0x07ff }, { 0x22e6, 0x903f },
++	{ 0x22e8, 0x0400 }, { 0x22ea, 0x343e }, { 0x22ec, 0x5f0e }, { 0x22ee, 0x531c },
++	{ 0x22f0, 0x923c }, { 0x22f2, 0x2bf1 }, { 0x22f4, 0x4e0f }, { 0x22f6, 0x930e },
++	{ 0x22f8, 0x3834 }, { 0x22fa, 0x110f }, { 0x22fc, 0x110f }, { 0x22fe, 0x110f },
++	{ 0x2300, 0x9382 }, { 0x2302, 0x85f6 }, { 0x2304, 0x2023 }, { 0x2306, 0x5f82 },
++	{ 0x2308, 0x86e6 }, { 0x230a, 0x403b }, { 0x230c, 0x86e6 }, { 0x230e, 0x4b2f },
++	{ 0x2310, 0x12b0 }, { 0x2312, 0xb3ec }, { 0x2314, 0x4f8b }, { 0x2316, 0x0000 },
++	{ 0x2318, 0x430c }, { 0x231a, 0x4c0d }, { 0x231c, 0x5d0d }, { 0x231e, 0x5d0d },
++	{ 0x2320, 0x5d0d }, { 0x2322, 0x403a }, { 0x2324, 0x86e8 }, { 0x2326, 0x421b },
++	{ 0x2328, 0x86e6 }, { 0x232a, 0x4b0f }, { 0x232c, 0x8a2f }, { 0x232e, 0x4f0e },
++	{ 0x2330, 0x4e0f }, { 0x2332, 0x5f0f }, { 0x2334, 0x7f0f }, { 0x2336, 0xe33f },
++	{ 0x2338, 0x8e8d }, { 0x233a, 0x8570 }, { 0x233c, 0x7f8d }, { 0x233e, 0x8572 },
++	{ 0x2340, 0x531c }, { 0x2342, 0x923c }, { 0x2344, 0x2bea }, { 0x2346, 0x4b8a },
++	{ 0x2348, 0x0000 }, { 0x234a, 0x3c45 }, { 0x234c, 0x9382 }, { 0x234e, 0x85f8 },
++	{ 0x2350, 0x2005 }, { 0x2352, 0x4382 }, { 0x2354, 0x86e6 }, { 0x2356, 0x4382 },
++	{ 0x2358, 0x86e8 }, { 0x235a, 0x3fd7 }, { 0x235c, 0x4f82 }, { 0x235e, 0x86e6 },
++	{ 0x2360, 0x3fd4 }, { 0x2362, 0x503f }, { 0x2364, 0x0007 }, { 0x2366, 0x3fc9 },
++	{ 0x2368, 0x5f0e }, { 0x236a, 0x503e }, { 0x236c, 0xf800 }, { 0x236e, 0x3fbf },
++	{ 0x2370, 0x430f }, { 0x2372, 0x12b0 }, { 0x2374, 0xb3ec }, { 0x2376, 0x4382 },
++	{ 0x2378, 0x86e6 }, { 0x237a, 0x3c2d }, { 0x237c, 0xc3d2 }, { 0x237e, 0x0410 },
++	{ 0x2380, 0x3f9e }, { 0x2382, 0x430d }, { 0x2384, 0x403e }, { 0x2386, 0x0050 },
++	{ 0x2388, 0x403f }, { 0x238a, 0x84d0 }, { 0x238c, 0x1292 }, { 0x238e, 0x844e },
++	{ 0x2390, 0x3f90 }, { 0x2392, 0x5392 }, { 0x2394, 0x8628 }, { 0x2396, 0x3f84 },
++	{ 0x2398, 0x403b }, { 0x239a, 0x843e }, { 0x239c, 0x4a0f }, { 0x239e, 0x532f },
++	{ 0x23a0, 0x422d }, { 0x23a2, 0x4f0e }, { 0x23a4, 0x403f }, { 0x23a6, 0x0e08 },
++	{ 0x23a8, 0x12ab }, { 0x23aa, 0x422d }, { 0x23ac, 0x403e }, { 0x23ae, 0x192a },
++	{ 0x23b0, 0x410f }, { 0x23b2, 0x12ab }, { 0x23b4, 0x3f48 }, { 0x23b6, 0x93c2 },
++	{ 0x23b8, 0x85f6 }, { 0x23ba, 0x2312 }, { 0x23bc, 0x403a }, { 0x23be, 0x85ec },
++	{ 0x23c0, 0x3f11 }, { 0x23c2, 0x403d }, { 0x23c4, 0x0200 }, { 0x23c6, 0x422e },
++	{ 0x23c8, 0x403f }, { 0x23ca, 0x192a }, { 0x23cc, 0x1292 }, { 0x23ce, 0x844e },
++	{ 0x23d0, 0xc3d2 }, { 0x23d2, 0x1921 }, { 0x23d4, 0x3f02 }, { 0x23d6, 0x422d },
++	{ 0x23d8, 0x403e }, { 0x23da, 0x879e }, { 0x23dc, 0x403f }, { 0x23de, 0x192a },
++	{ 0x23e0, 0x1292 }, { 0x23e2, 0x843e }, { 0x23e4, 0x5231 }, { 0x23e6, 0x413a },
++	{ 0x23e8, 0x413b }, { 0x23ea, 0x4130 }, { 0x23ec, 0x4382 }, { 0x23ee, 0x052c },
++	{ 0x23f0, 0x4f0d }, { 0x23f2, 0x930d }, { 0x23f4, 0x3402 }, { 0x23f6, 0xe33d },
++	{ 0x23f8, 0x531d }, { 0x23fa, 0xf03d }, { 0x23fc, 0x07f0 }, { 0x23fe, 0x4d0e },
++	{ 0x2400, 0xc312 }, { 0x2402, 0x100e }, { 0x2404, 0x110e }, { 0x2406, 0x110e },
++	{ 0x2408, 0x110e }, { 0x240a, 0x930f }, { 0x240c, 0x3803 }, { 0x240e, 0x4ec2 },
++	{ 0x2410, 0x052c }, { 0x2412, 0x3c04 }, { 0x2414, 0x4ec2 }, { 0x2416, 0x052d },
++	{ 0x2418, 0xe33d }, { 0x241a, 0x531d }, { 0x241c, 0x4d0f }, { 0x241e, 0x4130 },
++	{ 0x2420, 0x120b }, { 0x2422, 0x120a }, { 0x2424, 0x93c2 }, { 0x2426, 0x85f6 },
++	{ 0x2428, 0x2003 }, { 0x242a, 0xb3d2 }, { 0x242c, 0x0360 }, { 0x242e, 0x2402 },
++	{ 0x2430, 0x1292 }, { 0x2432, 0x847a }, { 0x2434, 0x1292 }, { 0x2436, 0x847c },
++	{ 0x2438, 0x93c2 }, { 0x243a, 0x0600 }, { 0x243c, 0x3803 }, { 0x243e, 0x93c2 },
++	{ 0x2440, 0x0604 }, { 0x2442, 0x3832 }, { 0x2444, 0xd2f2 }, { 0x2446, 0x0f01 },
++	{ 0x2448, 0xb3d2 }, { 0x244a, 0x0363 }, { 0x244c, 0x2418 }, { 0x244e, 0x421f },
++	{ 0x2450, 0x1246 }, { 0x2452, 0x4f0e }, { 0x2454, 0x430f }, { 0x2456, 0x421b },
++	{ 0x2458, 0x1244 }, { 0x245a, 0x430a }, { 0x245c, 0xda0e }, { 0x245e, 0xdb0f },
++	{ 0x2460, 0x821e }, { 0x2462, 0x86f4 }, { 0x2464, 0x721f }, { 0x2466, 0x86f6 },
++	{ 0x2468, 0x2c1b }, { 0x246a, 0x421f }, { 0x246c, 0x1240 }, { 0x246e, 0xf03f },
++	{ 0x2470, 0x01ff }, { 0x2472, 0x9f82 }, { 0x2474, 0x0a00 }, { 0x2476, 0x2814 },
++	{ 0x2478, 0xd0f2 }, { 0x247a, 0xff80 }, { 0x247c, 0x1240 }, { 0x247e, 0x93c2 },
++	{ 0x2480, 0x85f6 }, { 0x2482, 0x2015 }, { 0x2484, 0xb0f2 }, { 0x2486, 0x0020 },
++	{ 0x2488, 0x0381 }, { 0x248a, 0x2407 }, { 0x248c, 0x9292 }, { 0x248e, 0x862a },
++	{ 0x2490, 0x0384 }, { 0x2492, 0x2c03 }, { 0x2494, 0xd3d2 }, { 0x2496, 0x0649 },
++	{ 0x2498, 0x3c0a }, { 0x249a, 0xc3d2 }, { 0x249c, 0x0649 }, { 0x249e, 0x3c07 },
++	{ 0x24a0, 0xf0f2 }, { 0x24a2, 0x007f }, { 0x24a4, 0x1240 }, { 0x24a6, 0x3feb },
++	{ 0x24a8, 0xc2f2 }, { 0x24aa, 0x0f01 }, { 0x24ac, 0x3fcd }, { 0x24ae, 0x413a },
++	{ 0x24b0, 0x413b }, { 0x24b2, 0x4130 }, { 0x24b4, 0x425f }, { 0x24b6, 0x86e2 },
++	{ 0x24b8, 0xd25f }, { 0x24ba, 0x86e1 }, { 0x24bc, 0x4f4e }, { 0x24be, 0x5e0e },
++	{ 0x24c0, 0x425f }, { 0x24c2, 0x0204 }, { 0x24c4, 0xf07f }, { 0x24c6, 0x0003 },
++	{ 0x24c8, 0xf37f }, { 0x24ca, 0xdf0e }, { 0x24cc, 0x40b2 }, { 0x24ce, 0x8030 },
++	{ 0x24d0, 0x7a00 }, { 0x24d2, 0x40b2 }, { 0x24d4, 0x0100 }, { 0x24d6, 0x7a02 },
++	{ 0x24d8, 0x40b2 }, { 0x24da, 0x0d04 }, { 0x24dc, 0x7a0c }, { 0x24de, 0x40b2 },
++	{ 0x24e0, 0xfff0 }, { 0x24e2, 0x7a04 }, { 0x24e4, 0x93c2 }, { 0x24e6, 0x86e0 },
++	{ 0x24e8, 0x240a }, { 0x24ea, 0x40b2 }, { 0x24ec, 0xfff1 }, { 0x24ee, 0x7a06 },
++	{ 0x24f0, 0x40b2 }, { 0x24f2, 0xfff4 }, { 0x24f4, 0x7a08 }, { 0x24f6, 0x40b2 },
++	{ 0x24f8, 0xfff5 }, { 0x24fa, 0x7a0a }, { 0x24fc, 0x3c09 }, { 0x24fe, 0x40b2 },
++	{ 0x2500, 0xfff2 }, { 0x2502, 0x7a06 }, { 0x2504, 0x40b2 }, { 0x2506, 0xfff4 },
++	{ 0x2508, 0x7a08 }, { 0x250a, 0x40b2 }, { 0x250c, 0xfff6 }, { 0x250e, 0x7a0a },
++	{ 0x2510, 0xf03e }, { 0x2512, 0x0003 }, { 0x2514, 0x5e0e }, { 0x2516, 0x425f },
++	{ 0x2518, 0x86e2 }, { 0x251a, 0xd25f }, { 0x251c, 0x86e1 }, { 0x251e, 0xf31f },
++	{ 0x2520, 0x5f0f }, { 0x2522, 0x5f0f }, { 0x2524, 0x5f0f }, { 0x2526, 0xd31e },
++	{ 0x2528, 0xdf0e }, { 0x252a, 0x4e82 }, { 0x252c, 0x7a12 }, { 0x252e, 0x4130 },
++	{ 0x2530, 0x120b }, { 0x2532, 0x120a }, { 0x2534, 0x1209 }, { 0x2536, 0x1208 },
++	{ 0x2538, 0x1207 }, { 0x253a, 0x1206 }, { 0x253c, 0x1205 }, { 0x253e, 0x1204 },
++	{ 0x2540, 0x8231 }, { 0x2542, 0x4f81 }, { 0x2544, 0x0000 }, { 0x2546, 0x4381 },
++	{ 0x2548, 0x0002 }, { 0x254a, 0x4304 }, { 0x254c, 0x411c }, { 0x254e, 0x0002 },
++	{ 0x2550, 0x5c0c }, { 0x2552, 0x4c0f }, { 0x2554, 0x5f0f }, { 0x2556, 0x5f0f },
++	{ 0x2558, 0x5f0f }, { 0x255a, 0x5f0f }, { 0x255c, 0x5f0f }, { 0x255e, 0x503f },
++	{ 0x2560, 0x1980 }, { 0x2562, 0x440d }, { 0x2564, 0x5d0d }, { 0x2566, 0x4d0e },
++	{ 0x2568, 0x5f0e }, { 0x256a, 0x4e2e }, { 0x256c, 0x4d05 }, { 0x256e, 0x5505 },
++	{ 0x2570, 0x5f05 }, { 0x2572, 0x4516 }, { 0x2574, 0x0008 }, { 0x2576, 0x4517 },
++	{ 0x2578, 0x000a }, { 0x257a, 0x460a }, { 0x257c, 0x470b }, { 0x257e, 0xf30a },
++	{ 0x2580, 0xf32b }, { 0x2582, 0x4a81 }, { 0x2584, 0x0004 }, { 0x2586, 0x4b81 },
++	{ 0x2588, 0x0006 }, { 0x258a, 0xb03e }, { 0x258c, 0x2000 }, { 0x258e, 0x2404 },
++	{ 0x2590, 0xf03e }, { 0x2592, 0x1fff }, { 0x2594, 0xe33e }, { 0x2596, 0x531e },
++	{ 0x2598, 0xf317 }, { 0x259a, 0x503e }, { 0x259c, 0x2000 }, { 0x259e, 0x4e0f },
++	{ 0x25a0, 0x5f0f }, { 0x25a2, 0x7f0f }, { 0x25a4, 0xe33f }, { 0x25a6, 0x512c },
++	{ 0x25a8, 0x4c28 }, { 0x25aa, 0x4309 }, { 0x25ac, 0x4e0a }, { 0x25ae, 0x4f0b },
++	{ 0x25b0, 0x480c }, { 0x25b2, 0x490d }, { 0x25b4, 0x1202 }, { 0x25b6, 0xc232 },
++	{ 0x25b8, 0x12b0 }, { 0x25ba, 0xffc0 }, { 0x25bc, 0x4132 }, { 0x25be, 0x108e },
++	{ 0x25c0, 0x108f }, { 0x25c2, 0xef4e }, { 0x25c4, 0xef0e }, { 0x25c6, 0xf37f },
++	{ 0x25c8, 0xc312 }, { 0x25ca, 0x100f }, { 0x25cc, 0x100e }, { 0x25ce, 0x4e85 },
++	{ 0x25d0, 0x0018 }, { 0x25d2, 0x4f85 }, { 0x25d4, 0x001a }, { 0x25d6, 0x480a },
++	{ 0x25d8, 0x490b }, { 0x25da, 0x460c }, { 0x25dc, 0x470d }, { 0x25de, 0x1202 },
++	{ 0x25e0, 0xc232 }, { 0x25e2, 0x12b0 }, { 0x25e4, 0xffc0 }, { 0x25e6, 0x4132 },
++	{ 0x25e8, 0x4e0c }, { 0x25ea, 0x4f0d }, { 0x25ec, 0x108c }, { 0x25ee, 0x108d },
++	{ 0x25f0, 0xed4c }, { 0x25f2, 0xed0c }, { 0x25f4, 0xf37d }, { 0x25f6, 0xc312 },
++	{ 0x25f8, 0x100d }, { 0x25fa, 0x100c }, { 0x25fc, 0x411e }, { 0x25fe, 0x0004 },
++	{ 0x2600, 0x411f }, { 0x2602, 0x0006 }, { 0x2604, 0x5e0e }, { 0x2606, 0x6f0f },
++	{ 0x2608, 0x5e0e }, { 0x260a, 0x6f0f }, { 0x260c, 0x5e0e }, { 0x260e, 0x6f0f },
++	{ 0x2610, 0xde0c }, { 0x2612, 0xdf0d }, { 0x2614, 0x4c85 }, { 0x2616, 0x002c },
++	{ 0x2618, 0x4d85 }, { 0x261a, 0x002e }, { 0x261c, 0x5314 }, { 0x261e, 0x9224 },
++	{ 0x2620, 0x2b95 }, { 0x2622, 0x5391 }, { 0x2624, 0x0002 }, { 0x2626, 0x92a1 },
++	{ 0x2628, 0x0002 }, { 0x262a, 0x2b8f }, { 0x262c, 0x5231 }, { 0x262e, 0x4134 },
++	{ 0x2630, 0x4135 }, { 0x2632, 0x4136 }, { 0x2634, 0x4137 }, { 0x2636, 0x4138 },
++	{ 0x2638, 0x4139 }, { 0x263a, 0x413a }, { 0x263c, 0x413b }, { 0x263e, 0x4130 },
++	{ 0x2640, 0x120b }, { 0x2642, 0x120a }, { 0x2644, 0x1209 }, { 0x2646, 0x8031 },
++	{ 0x2648, 0x000c }, { 0x264a, 0x425f }, { 0x264c, 0x0205 }, { 0x264e, 0xc312 },
++	{ 0x2650, 0x104f }, { 0x2652, 0x114f }, { 0x2654, 0x114f }, { 0x2656, 0x114f },
++	{ 0x2658, 0x114f }, { 0x265a, 0x114f }, { 0x265c, 0xf37f }, { 0x265e, 0x4f0b },
++	{ 0x2660, 0xf31b }, { 0x2662, 0x5b0b }, { 0x2664, 0x5b0b }, { 0x2666, 0x5b0b },
++	{ 0x2668, 0x503b }, { 0x266a, 0xd196 }, { 0x266c, 0x4219 }, { 0x266e, 0x0508 },
++	{ 0x2670, 0xf039 }, { 0x2672, 0x2000 }, { 0x2674, 0x4f0a }, { 0x2676, 0xc312 },
++	{ 0x2678, 0x100a }, { 0x267a, 0xe31a }, { 0x267c, 0x421f }, { 0x267e, 0x86ee },
++	{ 0x2680, 0x503f }, { 0x2682, 0xff60 }, { 0x2684, 0x903f }, { 0x2686, 0x00c8 },
++	{ 0x2688, 0x2c02 }, { 0x268a, 0x403f }, { 0x268c, 0x00c8 }, { 0x268e, 0x4f82 },
++	{ 0x2690, 0x7322 }, { 0x2692, 0xb3d2 }, { 0x2694, 0x0381 }, { 0x2696, 0x2009 },
++	{ 0x2698, 0x421f }, { 0x269a, 0x85f8 }, { 0x269c, 0xd21f }, { 0x269e, 0x85f6 },
++	{ 0x26a0, 0x930f }, { 0x26a2, 0x24b1 }, { 0x26a4, 0x40f2 }, { 0x26a6, 0xff80 },
++	{ 0x26a8, 0x0619 }, { 0x26aa, 0x1292 }, { 0x26ac, 0xd00a }, { 0x26ae, 0x430d },
++	{ 0x26b0, 0x93c2 }, { 0x26b2, 0x86e0 }, { 0x26b4, 0x2003 }, { 0x26b6, 0xb2f2 },
++	{ 0x26b8, 0x0360 }, { 0x26ba, 0x2001 }, { 0x26bc, 0x431d }, { 0x26be, 0x425f },
++	{ 0x26c0, 0x86e3 }, { 0x26c2, 0xd25f }, { 0x26c4, 0x86e2 }, { 0x26c6, 0xf37f },
++	{ 0x26c8, 0x5f0f }, { 0x26ca, 0x425e }, { 0x26cc, 0x86dd }, { 0x26ce, 0xde0f },
++	{ 0x26d0, 0x5f0f }, { 0x26d2, 0x5b0f }, { 0x26d4, 0x4fa2 }, { 0x26d6, 0x0402 },
++	{ 0x26d8, 0x930d }, { 0x26da, 0x2007 }, { 0x26dc, 0x930a }, { 0x26de, 0x248e },
++	{ 0x26e0, 0x4f5f }, { 0x26e2, 0x0001 }, { 0x26e4, 0xf37f }, { 0x26e6, 0x4fc2 },
++	{ 0x26e8, 0x0403 }, { 0x26ea, 0x93c2 }, { 0x26ec, 0x86dd }, { 0x26ee, 0x2483 },
++	{ 0x26f0, 0xc2f2 }, { 0x26f2, 0x0400 }, { 0x26f4, 0xb2e2 }, { 0x26f6, 0x0265 },
++	{ 0x26f8, 0x2407 }, { 0x26fa, 0x421f }, { 0x26fc, 0x0508 }, { 0x26fe, 0xf03f },
++	{ 0x2700, 0xffdf }, { 0x2702, 0xd90f }, { 0x2704, 0x4f82 }, { 0x2706, 0x0508 },
++	{ 0x2708, 0xb3d2 }, { 0x270a, 0x0383 }, { 0x270c, 0x2484 }, { 0x270e, 0x403f },
++	{ 0x2710, 0x0508 }, { 0x2712, 0x4fb1 }, { 0x2714, 0x0000 }, { 0x2716, 0x4fb1 },
++	{ 0x2718, 0x0002 }, { 0x271a, 0x4fb1 }, { 0x271c, 0x0004 }, { 0x271e, 0x403f },
++	{ 0x2720, 0x0500 }, { 0x2722, 0x4fb1 }, { 0x2724, 0x0006 }, { 0x2726, 0x4fb1 },
++	{ 0x2728, 0x0008 }, { 0x272a, 0x4fb1 }, { 0x272c, 0x000a }, { 0x272e, 0xb3e2 },
++	{ 0x2730, 0x0383 }, { 0x2732, 0x2412 }, { 0x2734, 0xc2e1 }, { 0x2736, 0x0002 },
++	{ 0x2738, 0xb2e2 }, { 0x273a, 0x0383 }, { 0x273c, 0x434f }, { 0x273e, 0x634f },
++	{ 0x2740, 0xf37f }, { 0x2742, 0x4f4e }, { 0x2744, 0x114e }, { 0x2746, 0x434e },
++	{ 0x2748, 0x104e }, { 0x274a, 0x415f }, { 0x274c, 0x0007 }, { 0x274e, 0xf07f },
++	{ 0x2750, 0x007f }, { 0x2752, 0xde4f }, { 0x2754, 0x4fc1 }, { 0x2756, 0x0007 },
++	{ 0x2758, 0xb2f2 }, { 0x275a, 0x0383 }, { 0x275c, 0x2415 }, { 0x275e, 0xf0f1 },
++	{ 0x2760, 0xffbf }, { 0x2762, 0x0000 }, { 0x2764, 0xb0f2 }, { 0x2766, 0x0010 },
++	{ 0x2768, 0x0383 }, { 0x276a, 0x434e }, { 0x276c, 0x634e }, { 0x276e, 0x5e4e },
++	{ 0x2770, 0x5e4e }, { 0x2772, 0x5e4e }, { 0x2774, 0x5e4e }, { 0x2776, 0x5e4e },
++	{ 0x2778, 0x5e4e }, { 0x277a, 0x415f }, { 0x277c, 0x0006 }, { 0x277e, 0xf07f },
++	{ 0x2780, 0xffbf }, { 0x2782, 0xde4f }, { 0x2784, 0x4fc1 }, { 0x2786, 0x0006 },
++	{ 0x2788, 0xb0f2 }, { 0x278a, 0x0020 }, { 0x278c, 0x0383 }, { 0x278e, 0x2410 },
++	{ 0x2790, 0xf0f1 }, { 0x2792, 0xffdf }, { 0x2794, 0x0002 }, { 0x2796, 0xb0f2 },
++	{ 0x2798, 0x0040 }, { 0x279a, 0x0383 }, { 0x279c, 0x434e }, { 0x279e, 0x634e },
++	{ 0x27a0, 0x5e4e }, { 0x27a2, 0x5e4e }, { 0x27a4, 0x415f }, { 0x27a6, 0x0008 },
++	{ 0x27a8, 0xc26f }, { 0x27aa, 0xde4f }, { 0x27ac, 0x4fc1 }, { 0x27ae, 0x0008 },
++	{ 0x27b0, 0x93c2 }, { 0x27b2, 0x0383 }, { 0x27b4, 0x3412 }, { 0x27b6, 0xf0f1 },
++	{ 0x27b8, 0xffdf }, { 0x27ba, 0x0000 }, { 0x27bc, 0x425e }, { 0x27be, 0x0382 },
++	{ 0x27c0, 0xf35e }, { 0x27c2, 0x5e4e }, { 0x27c4, 0x5e4e }, { 0x27c6, 0x5e4e },
++	{ 0x27c8, 0x5e4e }, { 0x27ca, 0x5e4e }, { 0x27cc, 0x415f }, { 0x27ce, 0x0006 },
++	{ 0x27d0, 0xf07f }, { 0x27d2, 0xffdf }, { 0x27d4, 0xde4f }, { 0x27d6, 0x4fc1 },
++	{ 0x27d8, 0x0006 }, { 0x27da, 0x410f }, { 0x27dc, 0x4fb2 }, { 0x27de, 0x0508 },
++	{ 0x27e0, 0x4fb2 }, { 0x27e2, 0x050a }, { 0x27e4, 0x4fb2 }, { 0x27e6, 0x050c },
++	{ 0x27e8, 0x4fb2 }, { 0x27ea, 0x0500 }, { 0x27ec, 0x4fb2 }, { 0x27ee, 0x0502 },
++	{ 0x27f0, 0x4fb2 }, { 0x27f2, 0x0504 }, { 0x27f4, 0x3c10 }, { 0x27f6, 0xd2f2 },
++	{ 0x27f8, 0x0400 }, { 0x27fa, 0x3f7c }, { 0x27fc, 0x4f6f }, { 0x27fe, 0xf37f },
++	{ 0x2800, 0x4fc2 }, { 0x2802, 0x0402 }, { 0x2804, 0x3f72 }, { 0x2806, 0x90f2 },
++	{ 0x2808, 0x0011 }, { 0x280a, 0x0619 }, { 0x280c, 0x2b4e }, { 0x280e, 0x50f2 },
++	{ 0x2810, 0xfff0 }, { 0x2812, 0x0619 }, { 0x2814, 0x3f4a }, { 0x2816, 0x5031 },
++	{ 0x2818, 0x000c }, { 0x281a, 0x4139 }, { 0x281c, 0x413a }, { 0x281e, 0x413b },
++	{ 0x2820, 0x4130 }, { 0x2822, 0x0900 }, { 0x2824, 0x7312 }, { 0x2826, 0x421f },
++	{ 0x2828, 0x0a08 }, { 0x282a, 0xf03f }, { 0x282c, 0xf7ff }, { 0x282e, 0x4f82 },
++	{ 0x2830, 0x0a88 }, { 0x2832, 0x0900 }, { 0x2834, 0x7312 }, { 0x2836, 0x421f },
++	{ 0x2838, 0x0a0e }, { 0x283a, 0xf03f }, { 0x283c, 0x7fff }, { 0x283e, 0x4f82 },
++	{ 0x2840, 0x0a8e }, { 0x2842, 0x0900 }, { 0x2844, 0x7312 }, { 0x2846, 0x421f },
++	{ 0x2848, 0x0a1e }, { 0x284a, 0xc31f }, { 0x284c, 0x4f82 }, { 0x284e, 0x0a9e },
++	{ 0x2850, 0x4130 }, { 0x2852, 0x4292 }, { 0x2854, 0x0a08 }, { 0x2856, 0x0a88 },
++	{ 0x2858, 0x0900 }, { 0x285a, 0x7312 }, { 0x285c, 0x4292 }, { 0x285e, 0x0a0e },
++	{ 0x2860, 0x0a8e }, { 0x2862, 0x0900 }, { 0x2864, 0x7312 }, { 0x2866, 0x4292 },
++	{ 0x2868, 0x0a1e }, { 0x286a, 0x0a9e }, { 0x286c, 0x4130 }, { 0x286e, 0x7400 },
++	{ 0x2870, 0x8058 }, { 0x2872, 0x1807 }, { 0x2874, 0x00e0 }, { 0x2876, 0x7002 },
++	{ 0x2878, 0x17c7 }, { 0x287a, 0x0045 }, { 0x287c, 0x0006 }, { 0x287e, 0x17cc },
++	{ 0x2880, 0x0015 }, { 0x2882, 0x1512 }, { 0x2884, 0x216f }, { 0x2886, 0x005b },
++	{ 0x2888, 0x005d }, { 0x288a, 0x00de }, { 0x288c, 0x00dd }, { 0x288e, 0x5023 },
++	{ 0x2890, 0x00de }, { 0x2892, 0x005b }, { 0x2894, 0x0410 }, { 0x2896, 0x0091 },
++	{ 0x2898, 0x0015 }, { 0x289a, 0x0040 }, { 0x289c, 0x7023 }, { 0x289e, 0x1653 },
++	{ 0x28a0, 0x0156 }, { 0x28a2, 0x0001 }, { 0x28a4, 0x2081 }, { 0x28a6, 0x700e },
++	{ 0x28a8, 0x2f99 }, { 0x28aa, 0x005c }, { 0x28ac, 0x0000 }, { 0x28ae, 0x5040 },
++	{ 0x28b0, 0x0045 }, { 0x28b2, 0x213a }, { 0x28b4, 0x0303 }, { 0x28b6, 0x0148 },
++	{ 0x28b8, 0x0049 }, { 0x28ba, 0x0045 }, { 0x28bc, 0x0046 }, { 0x28be, 0x081d },
++	{ 0x28c0, 0x00de }, { 0x28c2, 0x00dd }, { 0x28c4, 0x00dc }, { 0x28c6, 0x00de },
++	{ 0x28c8, 0x04d6 }, { 0x28ca, 0x2014 }, { 0x28cc, 0x2081 }, { 0x28ce, 0x704e },
++	{ 0x28d0, 0x2f99 }, { 0x28d2, 0x005c }, { 0x28d4, 0x0002 }, { 0x28d6, 0x5060 },
++	{ 0x28d8, 0x31c0 }, { 0x28da, 0x2122 }, { 0x28dc, 0x7800 }, { 0x28de, 0xc08c },
++	{ 0x28e0, 0x0001 }, { 0x28e2, 0x9038 }, { 0x28e4, 0x59f7 }, { 0x28e6, 0x907a },
++	{ 0x28e8, 0x03d8 }, { 0x28ea, 0x8d90 }, { 0x28ec, 0x01c0 }, { 0x28ee, 0x7400 },
++	{ 0x28f0, 0x2002 }, { 0x28f2, 0x70df }, { 0x28f4, 0x3f40 }, { 0x28f6, 0x0240 },
++	{ 0x28f8, 0x7800 }, { 0x28fa, 0x0021 }, { 0x28fc, 0x7400 }, { 0x28fe, 0x0001 },
++	{ 0x2900, 0x70df }, { 0x2902, 0x3f5f }, { 0x2904, 0x7012 }, { 0x2906, 0x2f01 },
++	{ 0x2908, 0x7800 }, { 0x290a, 0x7400 }, { 0x290c, 0x2004 }, { 0x290e, 0x70df },
++	{ 0x2910, 0x3f20 }, { 0x2912, 0x0240 }, { 0x2914, 0x7800 }, { 0x2916, 0x0041 },
++	{ 0x2918, 0x7400 }, { 0x291a, 0x2008 }, { 0x291c, 0x70df }, { 0x291e, 0x3f20 },
++	{ 0x2920, 0x0240 }, { 0x2922, 0x7800 }, { 0x2924, 0x0041 }, { 0x2926, 0x7400 },
++	{ 0x2928, 0x0004 }, { 0x292a, 0x70df }, { 0x292c, 0x3f5f }, { 0x292e, 0x7012 },
++	{ 0x2930, 0x2f01 }, { 0x2932, 0x7800 }, { 0x2934, 0x7400 }, { 0x2936, 0x2010 },
++	{ 0x2938, 0x70df }, { 0x293a, 0x3f40 }, { 0x293c, 0x0240 }, { 0x293e, 0x7800 },
++	{ 0x2940, 0x0000 }, { 0x2942, 0xb86e }, { 0x2944, 0x0000 }, { 0x2946, 0xb86e },
++	{ 0x2948, 0xb8de }, { 0x294a, 0x0002 }, { 0x294c, 0x0063 }, { 0x294e, 0xb90a },
++	{ 0x2950, 0x0063 }, { 0x2952, 0xb8ee }, { 0x2954, 0x0063 }, { 0x2956, 0xb918 },
++	{ 0x2958, 0x0063 }, { 0x295a, 0xb926 }, { 0x295c, 0xb8fa }, { 0x295e, 0x0004 },
++	{ 0x2960, 0x0063 }, { 0x2962, 0xb918 }, { 0x2964, 0x0063 }, { 0x2966, 0xb934 },
++	{ 0x2968, 0x0063 }, { 0x296a, 0xb90a }, { 0x296c, 0x0063 }, { 0x296e, 0xb8fc },
++	{ 0x2970, 0xb8fa }, { 0x2972, 0x0004 }, { 0x2974, 0x0066 }, { 0x2976, 0x0067 },
++	{ 0x2978, 0x00af }, { 0x297a, 0x01cf }, { 0x297c, 0x0087 }, { 0x297e, 0x0083 },
++	{ 0x2980, 0x011b }, { 0x2982, 0x035a }, { 0x2984, 0x00fa }, { 0x2986, 0x00f2 },
++	{ 0x2988, 0x00a6 }, { 0x298a, 0x00a4 }, { 0x298c, 0xffff }, { 0x298e, 0x002d },
++	{ 0x2990, 0x005a }, { 0x2992, 0x0000 }, { 0x2994, 0x0000 }, { 0x2996, 0xb974 },
++	{ 0x2998, 0xb940 }, { 0x299a, 0xb98e }, { 0x299c, 0xb94c }, { 0x299e, 0xb960 },
++	{ 0x29a0, 0xb94c }, { 0x29a2, 0xb960 }, { 0x29a4, 0xb94c }, { 0x29a6, 0xb960 },
++	{ 0x29a8, 0xb94c }, { 0x29aa, 0xb960 }, { 0x29ac, 0xb94c }, { 0x29ae, 0xb960 },
++	{ 0x29b0, 0xb94c }, { 0x29b2, 0xb960 }, { 0x29b4, 0xb94c }, { 0x29b6, 0xb960 },
++	{ 0x29b8, 0xb94c }, { 0x29ba, 0xb960 }, { 0x29bc, 0xb94c }, { 0x29be, 0xb960 },
++	{ 0x29c0, 0xb94c }, { 0x29c2, 0xb960 }, { 0x29c4, 0xb94c }, { 0x29c6, 0xb960 },
++	{ 0x29c8, 0xb94c }, { 0x29ca, 0xb960 }, { 0x29cc, 0xb94c }, { 0x29ce, 0xb960 },
++	{ 0x29d0, 0xb94c }, { 0x29d2, 0xb960 }, { 0x29d4, 0xb94c }, { 0x29d6, 0xb960 },
++	{ 0x29d8, 0xb94c }, { 0x29da, 0xb960 }, { 0x3710, 0x871e }, { 0x3712, 0xb9bc },
++	{ 0x3714, 0xb99a }, { 0x3716, 0xd140 }, { 0x3718, 0xb99c }, { 0x371a, 0xb998 },
++	{ 0x371c, 0x0000 }, { 0x371e, 0x0040 }, { 0x3720, 0x003d }, { 0x3722, 0x003e },
++	{ 0x3724, 0x0040 }, { 0x3726, 0x0044 }, { 0x3728, 0x0049 }, { 0x372a, 0x004d },
++	{ 0x372c, 0x0052 }, { 0x372e, 0x0057 }, { 0x3730, 0x005c }, { 0x3732, 0x0062 },
++	{ 0x3734, 0x0068 }, { 0x3736, 0x006e }, { 0x3738, 0x0074 }, { 0x373a, 0x007a },
++	{ 0x373c, 0x0080 }, { 0x373e, 0x0087 }, { 0x3740, 0x008e }, { 0x3742, 0x0095 },
++	{ 0x3744, 0x009c }, { 0x3746, 0x00a4 }, { 0x3748, 0x00ab }, { 0x374a, 0x00b2 },
++	{ 0x374c, 0x00ba }, { 0x374e, 0x00c1 }, { 0x3750, 0x00c7 }, { 0x3752, 0x00cd },
++	{ 0x3754, 0x00d4 }, { 0x3756, 0x00da }, { 0x3758, 0x00e0 }, { 0x375a, 0x00e6 },
++	{ 0x375c, 0x00e6 }, { 0x375e, 0x0000 }, { 0x3760, 0x0000 }, { 0x3762, 0x0000 },
++	{ 0x3764, 0x0000 }, { 0x3766, 0x0000 }, { 0x3768, 0x0000 }, { 0x376a, 0x0000 },
++	{ 0x376c, 0x0000 }, { 0x376e, 0x0000 }, { 0x3770, 0x0000 }, { 0x3772, 0x0000 },
++	{ 0x3774, 0x0000 }, { 0x3776, 0x0000 }, { 0x3778, 0x0000 }, { 0x377a, 0x0000 },
++	{ 0x377c, 0x0000 }, { 0x377e, 0x0000 }, { 0x3780, 0x0000 }, { 0x3782, 0x0000 },
++	{ 0x3784, 0x0000 }, { 0x3786, 0x0000 }, { 0x3788, 0x0000 }, { 0x378a, 0x0000 },
++	{ 0x378c, 0x0000 }, { 0x378e, 0x0000 }, { 0x3790, 0x0000 }, { 0x3792, 0x0000 },
++	{ 0x3794, 0x0000 }, { 0x3796, 0x0000 }, { 0x3798, 0x0000 }, { 0x379a, 0x0000 },
++	{ 0x379c, 0x0000 }, { 0x0268, 0x00eb }, { 0x026a, 0xffff }, { 0x026c, 0x00ff },
++	{ 0x026e, 0x0000 }, { 0x0360, 0x1e8e }, { 0x040e, 0x01eb }, { 0x0600, 0x1130 },
++	{ 0x0602, 0x3112 }, { 0x0604, 0x8048 }, { 0x0606, 0x00e9 }, { 0x0676, 0x07ff },
++	{ 0x067a, 0x0505 }, { 0x067c, 0x0505 }, { 0x06a8, 0x0240 }, { 0x06aa, 0x00ca },
++	{ 0x06ac, 0x0041 }, { 0x06b4, 0x3fff }, { 0x06de, 0x0505 }, { 0x06e0, 0x0505 },
++	{ 0x06e2, 0xff00 }, { 0x06e4, 0x8369 }, { 0x06e6, 0x8369 }, { 0x06e8, 0x8369 },
++	{ 0x06ea, 0x8369 }, { 0x052a, 0x0000 }, { 0x052c, 0x0000 }, { 0x0f06, 0x0002 },
++	{ 0x1102, 0x0008 }, { 0x0a04, 0xb4c5 }, { 0x0a06, 0xc400 }, { 0x0a08, 0x988a },
++	{ 0x0a0a, 0xf386 }, { 0x0a0e, 0xeec0 }, { 0x0a12, 0x0000 }, { 0x0a18, 0x0010 },
++	{ 0x0a1e, 0x000f }, { 0x0a20, 0x0015 }, { 0x0c00, 0x0021 }, { 0x0c16, 0x0002 },
++	{ 0x0708, 0x6fc0 }, { 0x070c, 0x0000 }, { 0x0780, 0x010f }, { 0x1244, 0x0000 },
++	{ 0x1246, 0x012c }, { 0x105c, 0x0f0b }, { 0x1958, 0x003f }, { 0x195a, 0x004c },
++	{ 0x195c, 0x0097 }, { 0x195e, 0x0221 }, { 0x1960, 0x03ff }, { 0x1980, 0x007d },
++	{ 0x1982, 0x0028 }, { 0x1984, 0x2018 }, { 0x1986, 0x0010 }, { 0x1988, 0x0000 },
++	{ 0x198a, 0x0000 }, { 0x198c, 0x0428 }, { 0x198e, 0x0000 }, { 0x1990, 0x1b33 },
++	{ 0x1992, 0x0000 }, { 0x1994, 0x3000 }, { 0x1996, 0x0002 }, { 0x1962, 0x003f },
++	{ 0x1964, 0x004c }, { 0x1966, 0x0097 }, { 0x1968, 0x0221 }, { 0x196a, 0x03ff },
++	{ 0x19c0, 0x007d }, { 0x19c2, 0x0028 }, { 0x19c4, 0x2018 }, { 0x19c6, 0x0010 },
++	{ 0x19c8, 0x0000 }, { 0x19ca, 0x0000 }, { 0x19cc, 0x0428 }, { 0x19ce, 0x0000 },
++	{ 0x19d0, 0x1b33 }, { 0x19d2, 0x0000 }, { 0x19d4, 0x3000 }, { 0x19d6, 0x0002 },
++	{ 0x196c, 0x003f }, { 0x196e, 0x004c }, { 0x1970, 0x0097 }, { 0x1972, 0x0221 },
++	{ 0x1974, 0x03ff }, { 0x1a00, 0x007d }, { 0x1a02, 0x0028 }, { 0x1a04, 0x2018 },
++	{ 0x1a06, 0x0010 }, { 0x1a08, 0x0000 }, { 0x1a0a, 0x0000 }, { 0x1a0c, 0x0428 },
++	{ 0x1a0e, 0x0000 }, { 0x1a10, 0x1b33 }, { 0x1a12, 0x0000 }, { 0x1a14, 0x3000 },
++	{ 0x1a16, 0x0002 }, { 0x1976, 0x003f }, { 0x1978, 0x004c }, { 0x197a, 0x0097 },
++	{ 0x197c, 0x0221 }, { 0x197e, 0x03ff }, { 0x1a40, 0x007d }, { 0x1a42, 0x0028 },
++	{ 0x1a44, 0x2018 }, { 0x1a46, 0x0010 }, { 0x1a48, 0x0000 }, { 0x1a4a, 0x0000 },
++	{ 0x1a4c, 0x0428 }, { 0x1a4e, 0x0000 }, { 0x1a50, 0x1b33 }, { 0x1a52, 0x0000 },
++	{ 0x1a54, 0x3000 }, { 0x1a56, 0x0002 }, { 0x027e, 0x0100 },
++};
++
++static const struct reg16 hi1337_preview_regs[] = {
++	{ 0x0b00, 0x0000 }, { 0x0204, 0x0200 }, { 0x0206, 0x02d0 }, { 0x020a, 0x0cf6 },
++	{ 0x020e, 0x0cfa }, { 0x0214, 0x0200 }, { 0x0216, 0x0200 }, { 0x0218, 0x0200 },
++	{ 0x021a, 0x0200 }, { 0x0224, 0x002c }, { 0x022a, 0x0015 }, { 0x022c, 0x0e2d },
++	{ 0x022e, 0x0c61 }, { 0x0234, 0x3311 }, { 0x0236, 0x3311 }, { 0x0238, 0x3311 },
++	{ 0x023a, 0x2222 }, { 0x0248, 0x0100 }, { 0x0250, 0x0000 }, { 0x0252, 0x0006 },
++	{ 0x0254, 0x0000 }, { 0x0256, 0x0000 }, { 0x0258, 0x0000 }, { 0x025a, 0x0000 },
++	{ 0x025c, 0x0000 }, { 0x025e, 0x0202 }, { 0x0440, 0x0032 }, { 0x0f00, 0x0400 },
++	{ 0x0f04, 0x0004 }, { 0x0b02, 0x0100 }, { 0x0b04, 0x00fc }, { 0x0b12, 0x0838 },
++	{ 0x0b14, 0x0618 }, { 0x0b20, 0x0200 }, { 0x1100, 0x1100 }, { 0x1108, 0x0402 },
++	{ 0x1118, 0x0000 }, { 0x0a10, 0xb070 }, { 0x0c14, 0x0008 }, { 0x0c18, 0x1070 },
++	{ 0x0c1a, 0x0618 }, { 0x0730, 0x0001 }, { 0x0732, 0x0000 }, { 0x0734, 0x0300 },
++	{ 0x0736, 0x0060 }, { 0x0738, 0x0003 }, { 0x073c, 0x0700 }, { 0x0740, 0x0000 },
++	{ 0x0742, 0x0000 }, { 0x0744, 0x0300 }, { 0x0746, 0x00b4 }, { 0x0748, 0x0002 },
++	{ 0x074a, 0x0900 }, { 0x074c, 0x0100 }, { 0x074e, 0x0100 }, { 0x0750, 0x0000 },
++	{ 0x1200, 0x0926 }, { 0x1202, 0x0e00 }, { 0x120e, 0x6027 }, { 0x1210, 0x8027 },
++	{ 0x1000, 0x0300 }, { 0x1002, 0xc311 }, { 0x1004, 0x2bb0 }, { 0x1010, 0x0690 },
++	{ 0x1012, 0x00b4 }, { 0x1014, 0x0020 }, { 0x1016, 0x0020 }, { 0x101a, 0x0020 },
++	{ 0x1020, 0xc106 }, { 0x1022, 0x0618 }, { 0x1024, 0x0306 }, { 0x1026, 0x0a0a },
++	{ 0x1028, 0x1008 }, { 0x102a, 0x0a05 }, { 0x102c, 0x1200 }, { 0x1038, 0x0000 },
++	{ 0x103e, 0x0101 }, { 0x1042, 0x0008 }, { 0x1044, 0x0120 }, { 0x1046, 0x01b0 },
++	{ 0x1048, 0x0090 }, { 0x1066, 0x06ae }, { 0x1600, 0x0400 }, { 0x1608, 0x0020 },
++	{ 0x160a, 0x1200 }, { 0x160c, 0x001a }, { 0x160e, 0x0d80 },
++};
++
++
++
++enum hi1337_pw_pin {
++	PIN_DOVDD = 0,
++	PIN_DVDD,
++	PIN_AVDD,
++	PIN_MCLK,
++	PIN_RST,
++};
++
++struct hi1337_pw_step {
++	u8 pin;
++	bool high;
++	u32 uv;
++	u16 delay_ms;
++};
++
++static const struct hi1337_pw_step hi1337_power_seq[] = {
++	{ PIN_DOVDD, 0, 1800000, 1 },
++	{ PIN_AVDD, 0, 2800000, 1 },
++	{ PIN_DVDD, 0, 1100000, 1 },
++	{ PIN_MCLK, 0, 0, 5 },
++	{ PIN_RST, 1, 0, 1 },
++};
++
++struct hi1337_sensor {
++	struct device *dev;
++	struct i2c_client *client;
++	struct v4l2_subdev subdev;
++	struct media_pad pad;
++	struct v4l2_ctrl_handler ctrl_handler;
++	struct mutex mutex;
++
++	struct clk *mclk;
++	bool mclk_on;
++	struct regulator *avdd;
++	bool avdd_on;
++	struct regulator *dvdd;
++	bool dvdd_on;
++	struct regulator *dovdd;
++	bool dovdd_on;
++	struct gpio_desc *rst;
++	struct pinctrl *pinctrl;
++	struct pinctrl_state *pins_mclk_on;
++	struct pinctrl_state *pins_mclk_off;
++
++	bool powered;
++	bool streaming;
++	const struct hi1337_mode *cur_mode;
++	u32 cur_vts;
++	int cur_exp;
++	int cur_gain;
++	u32 dgain_ratio;
++
++	struct v4l2_ctrl *ctrl_exposure;
++	struct v4l2_ctrl *ctrl_vblank;
++};
++
++static inline struct hi1337_sensor *to_hi1337(struct v4l2_subdev *sd)
++{
++	return container_of(sd, struct hi1337_sensor, subdev);
++}
++
++static void hi1337_write_vts(struct hi1337_sensor *s, u32 vts);
++static void hi1337_write_exposure(struct hi1337_sensor *s, int shutter);
++static void hi1337_write_gain(struct hi1337_sensor *s, int gain);
++
++static int hi1337_enable_rail(struct hi1337_sensor *s, struct regulator *r, bool *flag, u32 uv)
++{
++	int ret;
++
++	if (!r || IS_ERR(r))
++		return -ENODEV;
++	if (*flag)
++		return 0;
++
++	ret = regulator_set_voltage(r, uv, uv);
++	if (ret) {
++		dev_err(s->dev, "set voltage %u failed: %d\n", uv, ret);
++		return ret;
++	}
++	ret = regulator_enable(r);
++	if (ret) {
++		dev_err(s->dev, "regulator enable failed: %d\n", ret);
++		return ret;
++	}
++	*flag = true;
++	return 0;
++}
++
++static void hi1337_disable_rail(struct hi1337_sensor *s, struct regulator *r, bool *flag)
++{
++	if (*flag && r && !IS_ERR(r)) {
++		regulator_disable(r);
++		*flag = false;
++	}
++}
++
++static int hi1337_mclk_enable(struct hi1337_sensor *s)
++{
++	int ret;
++
++	if (s->mclk_on)
++		return 0;
++	ret = clk_set_rate(s->mclk, 24000000);
++	if (ret)
++		return ret;
++	if (s->pins_mclk_on)
++		pinctrl_select_state(s->pinctrl, s->pins_mclk_on);
++	ret = clk_prepare_enable(s->mclk);
++	if (ret)
++		return ret;
++	s->mclk_on = true;
++	return 0;
++}
++
++static void hi1337_mclk_disable(struct hi1337_sensor *s)
++{
++	if (!s->mclk_on)
++		return;
++	if (s->pins_mclk_off)
++		pinctrl_select_state(s->pinctrl, s->pins_mclk_off);
++	clk_disable_unprepare(s->mclk);
++	s->mclk_on = false;
++}
++
++static void hi1337_step_delay(u16 ms)
++{
++	if (ms)
++		usleep_range((u32)ms * 1000, (u32)ms * 1000 + 200);
++}
++
++static void hi1337_power_off(struct hi1337_sensor *s);
++
++static int hi1337_power_on(struct hi1337_sensor *s)
++{
++	int i, ret;
++
++	if (s->powered)
++		return 0;
++
++	for (i = 0; i < ARRAY_SIZE(hi1337_power_seq); i++) {
++		const struct hi1337_pw_step *st = &hi1337_power_seq[i];
++
++		ret = 0;
++		switch (st->pin) {
++		case PIN_DOVDD:
++			ret = hi1337_enable_rail(s, s->dovdd, &s->dovdd_on, st->uv);
++			break;
++		case PIN_DVDD:
++			ret = hi1337_enable_rail(s, s->dvdd, &s->dvdd_on, st->uv);
++			break;
++		case PIN_AVDD:
++			ret = hi1337_enable_rail(s, s->avdd, &s->avdd_on, st->uv);
++			break;
++		case PIN_MCLK:
++			ret = hi1337_mclk_enable(s);
++			break;
++		case PIN_RST:
++			ret = gpiod_set_value_cansleep(s->rst, st->high ? 1 : 0);
++			break;
++		}
++		if (ret) {
++			dev_err(s->dev, "power_on step %d failed: %d\n", i, ret);
++			hi1337_power_off(s);
++			return ret;
++		}
++		hi1337_step_delay(st->delay_ms);
++	}
++	hi1337_step_delay(5);
++	s->powered = true;
++	return 0;
++}
++
++static void hi1337_power_off(struct hi1337_sensor *s)
++{
++	int i;
++
++	for (i = ARRAY_SIZE(hi1337_power_seq) - 1; i >= 0; i--) {
++		const struct hi1337_pw_step *st = &hi1337_power_seq[i];
++
++		hi1337_step_delay(st->delay_ms);
++		switch (st->pin) {
++		case PIN_DOVDD:
++			hi1337_disable_rail(s, s->dovdd, &s->dovdd_on);
++			break;
++		case PIN_DVDD:
++			hi1337_disable_rail(s, s->dvdd, &s->dvdd_on);
++			break;
++		case PIN_AVDD:
++			hi1337_disable_rail(s, s->avdd, &s->avdd_on);
++			break;
++		case PIN_MCLK:
++			hi1337_mclk_disable(s);
++			break;
++		case PIN_RST:
++			gpiod_set_value_cansleep(s->rst, 0);
++			break;
++		}
++	}
++
++	gpiod_set_value_cansleep(s->rst, 0);
++	hi1337_mclk_disable(s);
++	hi1337_disable_rail(s, s->dovdd, &s->dovdd_on);
++	hi1337_disable_rail(s, s->dvdd, &s->dvdd_on);
++	hi1337_disable_rail(s, s->avdd, &s->avdd_on);
++	s->powered = false;
++	s->streaming = false;
++}
++
++
++static int hi1337_w16(struct hi1337_sensor *s, u16 reg, u16 val)
++{
++	u8 buf[4] = { (u8)(reg >> 8), (u8)(reg & 0xff), (u8)(val >> 8), (u8)(val & 0xff) };
++	struct i2c_msg msg = {
++		.addr = s->client->addr,
++		.flags = 0,
++		.len = 4,
++		.buf = buf,
++	};
++	int ret = i2c_transfer(s->client->adapter, &msg, 1);
++
++	return ret == 1 ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int hi1337_w8(struct hi1337_sensor *s, u16 reg, u8 val)
++{
++	u8 buf[3] = { (u8)(reg >> 8), (u8)(reg & 0xff), val };
++	struct i2c_msg msg = {
++		.addr = s->client->addr,
++		.flags = 0,
++		.len = 3,
++		.buf = buf,
++	};
++	int ret = i2c_transfer(s->client->adapter, &msg, 1);
++
++	return ret == 1 ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int hi1337_r8(struct hi1337_sensor *s, u16 reg, u8 *val)
++{
++	u8 ptr[2] = { (u8)(reg >> 8), (u8)(reg & 0xff) };
++	struct i2c_msg msgs[2] = {
++		{ .addr = s->client->addr, .flags = 0, .len = 2, .buf = ptr },
++		{ .addr = s->client->addr, .flags = I2C_M_RD, .len = 1, .buf = val },
++	};
++	int ret = i2c_transfer(s->client->adapter, msgs, 2);
++
++	return ret == 2 ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int hi1337_write_table(struct hi1337_sensor *s, const struct reg16 *tbl, u32 n)
++{
++	u32 i;
++	int ret;
++
++	for (i = 0; i < n; i++) {
++		ret = hi1337_w16(s, tbl[i].reg, tbl[i].val);
++		if (ret) {
++			dev_err(s->dev, "I2C write reg 0x%04x failed at idx %u: %d\n",
++				tbl[i].reg, i, ret);
++			return ret;
++		}
++	}
++	return 0;
++}
++
++
++static void hi1337_write_vts(struct hi1337_sensor *s, u32 vts)
++{
++	vts = clamp_t(u32, vts, s->cur_mode->vts_def, 65535);
++	s->cur_vts = vts;
++	hi1337_w16(s, 0x020e, vts & 0xffff);
++}
++
++static void hi1337_write_exposure(struct hi1337_sensor *s, int shutter)
++{
++	shutter = clamp(shutter, 7, (int)(s->cur_vts - 7));
++	hi1337_w16(s, 0x020e, s->cur_vts & 0xffff);
++	hi1337_w8(s, 0x020d, (u8)((shutter >> 16) & 0xff));
++	hi1337_w16(s, 0x020a, (u16)(shutter & 0xffff));
++}
++
++static void hi1337_write_gain(struct hi1337_sensor *s, int gain)
++{
++	u16 reg_gain;
++
++	gain = clamp(gain, 64, 1024);
++	reg_gain = (u16)(gain / 4 - 16);
++	hi1337_w8(s, 0x0213, (u8)(reg_gain & 0xff));
++}
++
++
++static int hi1337_check_id(struct hi1337_sensor *s)
++{
++	u8 hi = 0, lo = 0;
++	u16 id;
++	int ret;
++
++	ret = hi1337_r8(s, 0x0716, &hi);
++	if (ret)
++		return ret;
++	ret = hi1337_r8(s, 0x0717, &lo);
++	if (ret)
++		return ret;
++	id = ((u16)hi << 8) | lo;
++	dev_info(s->dev, "HI1337 raw chip id = 0x%04x (client 0x%02x)\n", id, s->client->addr);
++	return id == 0x1337 ? 0 : -ENODEV;
++}
++
++
++static int hi1337_stream_on(struct hi1337_sensor *s)
++{
++	int ret;
++
++	ret = hi1337_write_table(s, hi1337_init_regs, ARRAY_SIZE(hi1337_init_regs));
++	if (ret)
++		return ret;
++	ret = hi1337_write_table(s, hi1337_preview_regs, ARRAY_SIZE(hi1337_preview_regs));
++	if (ret)
++		return ret;
++
++	hi1337_write_vts(s, s->cur_vts);
++	hi1337_write_exposure(s, s->cur_exp);
++	hi1337_write_gain(s, s->cur_gain);
++
++	ret = hi1337_w16(s, 0x0b00, 0x0100);
++	if (ret)
++		return ret;
++	msleep(3);
++	return 0;
++}
++
++static void hi1337_stream_off(struct hi1337_sensor *s)
++{
++	hi1337_w16(s, 0x0b00, 0x0000);
++	msleep(3);
++}
++
++static int hi1337_s_stream(struct v4l2_subdev *sd, int enable)
++{
++	struct hi1337_sensor *s = to_hi1337(sd);
++	struct v4l2_subdev_state *state;
++	int ret = 0;
++
++	state = v4l2_subdev_lock_and_get_active_state(sd);
++
++	if (enable && !s->streaming) {
++		ret = pm_runtime_resume_and_get(s->dev);
++		if (ret < 0)
++			goto out;
++		ret = hi1337_stream_on(s);
++		if (ret) {
++			dev_err(s->dev, "stream on failed: %d\n", ret);
++			pm_runtime_put_sync(s->dev);
++			goto out;
++		}
++		s->streaming = true;
++	} else if (!enable && s->streaming) {
++		hi1337_stream_off(s);
++		s->streaming = false;
++		pm_runtime_put_sync(s->dev);
++	}
++
++out:
++	v4l2_subdev_unlock_state(state);
++	return ret;
++}
++
++static int hi1337_runtime_resume(struct device *dev)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(to_i2c_client(dev));
++	struct hi1337_sensor *s = to_hi1337(sd);
++
++	return hi1337_power_on(s);
++}
++
++static int hi1337_runtime_suspend(struct device *dev)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(to_i2c_client(dev));
++	struct hi1337_sensor *s = to_hi1337(sd);
++
++	hi1337_power_off(s);
++	return 0;
++}
++
++static int hi1337_s_ctrl(struct v4l2_ctrl *ctrl)
++{
++	struct hi1337_sensor *s = container_of(ctrl->handler, struct hi1337_sensor, ctrl_handler);
++
++	/* s->mutex is already held by V4L2 ctrl framework (handler->lock). */
++	switch (ctrl->id) {
++	case V4L2_CID_EXPOSURE:
++		s->cur_exp = ctrl->val;
++		if (HI1337_AUTO_EXTEND_VTS && s->cur_exp + HI1337_MARGIN > (int)s->cur_vts) {
++			s->cur_vts = min_t(u32, s->cur_exp + HI1337_MARGIN, HI1337_VTS_MAX);
++			__v4l2_ctrl_s_ctrl(s->ctrl_vblank, s->cur_vts - s->cur_mode->height);
++		}
++		if (s->streaming) {
++			hi1337_write_vts(s, s->cur_vts);
++			hi1337_write_exposure(s, s->cur_exp);
++		}
++		break;
++	case V4L2_CID_ANALOGUE_GAIN:
++		s->cur_gain = ctrl->val;
++		if (s->streaming)
++			hi1337_write_gain(s, s->cur_gain);
++		break;
++	case V4L2_CID_VBLANK:
++		s->cur_vts = s->cur_mode->height + ctrl->val;
++		__v4l2_ctrl_modify_range(s->ctrl_exposure, HI1337_EXP_MIN,
++					 s->cur_vts - HI1337_MARGIN, 1,
++					 clamp(s->cur_exp, HI1337_EXP_MIN, (int)(s->cur_vts - HI1337_MARGIN)));
++		s->cur_exp = s->ctrl_exposure->val;
++		if (s->streaming)
++			hi1337_write_vts(s, s->cur_vts);
++		break;
++	default:
++		return -EINVAL;
++	}
++	return 0;
++}
++
++static int hi1337_enum_mbus_code(struct v4l2_subdev *sd,
++			      struct v4l2_subdev_state *state,
++			      struct v4l2_subdev_mbus_code_enum *code)
++{
++	if (code->index)
++		return -EINVAL;
++	code->code = HI1337_MBUS_CODE;
++	return 0;
++}
++
++static int hi1337_enum_frame_size(struct v4l2_subdev *sd,
++			       struct v4l2_subdev_state *state,
++			       struct v4l2_subdev_frame_size_enum *fse)
++{
++	if (fse->index || fse->code != HI1337_MBUS_CODE)
++		return -EINVAL;
++	fse->min_width = HI1337_MODE_WIDTH;
++	fse->max_width = HI1337_MODE_WIDTH;
++	fse->min_height = HI1337_MODE_HEIGHT;
++	fse->max_height = HI1337_MODE_HEIGHT;
++	return 0;
++}
++
++static int hi1337_set_fmt(struct v4l2_subdev *sd, struct v4l2_subdev_state *state,
++		       struct v4l2_subdev_format *fmt)
++{
++	struct hi1337_sensor *s = to_hi1337(sd);
++	const struct hi1337_mode *mode;
++	struct v4l2_mbus_framefmt *mf;
++
++	mode = v4l2_find_nearest_size(hi1337_modes, ARRAY_SIZE(hi1337_modes),
++				      width, height,
++				      fmt->format.width, fmt->format.height);
++	fmt->format.code = HI1337_MBUS_CODE;
++	fmt->format.width = mode->width;
++	fmt->format.height = mode->height;
++	fmt->format.field = V4L2_FIELD_NONE;
++	fmt->format.colorspace = V4L2_COLORSPACE_SRGB;
++	fmt->format.xfer_func = V4L2_XFER_FUNC_DEFAULT;
++	fmt->format.ycbcr_enc = V4L2_YCBCR_ENC_DEFAULT;
++	fmt->format.quantization = V4L2_QUANTIZATION_DEFAULT;
++
++	mf = v4l2_subdev_state_get_format(state, 0);
++	*mf = fmt->format;
++
++	if (fmt->which == V4L2_SUBDEV_FORMAT_ACTIVE)
++		s->cur_mode = mode;
++	return 0;
++}
++
++static int hi1337_init_state(struct v4l2_subdev *sd, struct v4l2_subdev_state *state)
++{
++	struct v4l2_mbus_framefmt *mf = v4l2_subdev_state_get_format(state, 0);
++
++	mf->code = HI1337_MBUS_CODE;
++	mf->width = HI1337_MODE_WIDTH;
++	mf->height = HI1337_MODE_HEIGHT;
++	mf->field = V4L2_FIELD_NONE;
++	mf->colorspace = V4L2_COLORSPACE_SRGB;
++	mf->xfer_func = V4L2_XFER_FUNC_DEFAULT;
++	mf->ycbcr_enc = V4L2_YCBCR_ENC_DEFAULT;
++	mf->quantization = V4L2_QUANTIZATION_DEFAULT;
++	return 0;
++}
++
++static const struct v4l2_ctrl_ops hi1337_ctrl_ops = {
++	.s_ctrl = hi1337_s_ctrl,
++};
++
++static const struct v4l2_subdev_video_ops hi1337_video_ops = {
++	.s_stream = hi1337_s_stream,
++};
++
++static const struct v4l2_subdev_pad_ops hi1337_pad_ops = {
++	.enum_mbus_code = hi1337_enum_mbus_code,
++	.enum_frame_size = hi1337_enum_frame_size,
++	.get_fmt = v4l2_subdev_get_fmt,
++	.set_fmt = hi1337_set_fmt,
++};
++
++static const struct v4l2_subdev_ops hi1337_subdev_ops = {
++	.video = &hi1337_video_ops,
++	.pad = &hi1337_pad_ops,
++};
++
++static const struct v4l2_subdev_internal_ops hi1337_internal_ops = {
++	.init_state = hi1337_init_state,
++};
++
++static const struct media_entity_operations hi1337_entity_ops = {
++	.link_validate = v4l2_subdev_link_validate,
++};
++
++static int hi1337_init_controls(struct hi1337_sensor *s)
++{
++	static const s64 link_freq_menu[] = { HI1337_LINK_FREQ };
++	struct v4l2_ctrl_handler *hdl = &s->ctrl_handler;
++	struct v4l2_ctrl *ctrl;
++	s64 hblank = (s64)2880 - (s64)s->cur_mode->width;
++
++	v4l2_ctrl_handler_init(hdl, 7);
++	hdl->lock = &s->mutex;
++
++	ctrl = v4l2_ctrl_new_int_menu(hdl, NULL, V4L2_CID_LINK_FREQ, 0, 0, link_freq_menu);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	ctrl = v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_PIXEL_RATE, 0, HI1337_PIXEL_RATE, 1, HI1337_PIXEL_RATE);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	ctrl = v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_HBLANK, hblank, hblank, 1, hblank);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	s->ctrl_vblank = v4l2_ctrl_new_std(hdl, &hi1337_ctrl_ops, V4L2_CID_VBLANK,
++					   HI1337_VBLANK_MIN, HI1337_VBLANK_MAX, HI1337_VBLANK_STEP, HI1337_VBLANK_MIN);
++	if (s->ctrl_vblank && !HI1337_AUTO_EXTEND_VTS)
++		s->ctrl_vblank->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	s->ctrl_exposure = v4l2_ctrl_new_std(hdl, &hi1337_ctrl_ops, V4L2_CID_EXPOSURE,
++					     HI1337_EXP_MIN, s->cur_mode->vts_def - HI1337_MARGIN,
++					     1, HI1337_EXP_DEF);
++
++	v4l2_ctrl_new_std(hdl, &hi1337_ctrl_ops, V4L2_CID_ANALOGUE_GAIN,
++			  HI1337_GAIN_MIN, HI1337_GAIN_MAX, HI1337_GAIN_STEP, HI1337_GAIN_DEF);
++
++	if (hdl->error) {
++		int ret = hdl->error;
++
++		v4l2_ctrl_handler_free(hdl);
++		return ret;
++	}
++
++	s->subdev.ctrl_handler = hdl;
++	return 0;
++}
++
++static int hi1337_parse_fwnode(struct hi1337_sensor *s)
++{
++	struct fwnode_handle *ep;
++	struct v4l2_fwnode_endpoint ep_cfg = {
++		.bus_type = V4L2_MBUS_CSI2_DPHY,
++	};
++	int ret;
++
++	ep = fwnode_graph_get_endpoint_by_id(dev_fwnode(s->dev), 0, 0,
++					     FWNODE_GRAPH_ENDPOINT_NEXT);
++	if (!ep)
++		return dev_err_probe(s->dev, -EINVAL, "missing port endpoint\n");
++
++	ret = v4l2_fwnode_endpoint_parse(ep, &ep_cfg);
++	if (ret) {
++		dev_err(s->dev, "failed to parse endpoint: %d\n", ret);
++		goto out;
++	}
++	if (ep_cfg.bus_type != V4L2_MBUS_CSI2_DPHY) {
++		dev_err(s->dev, "unsupported bus type %u\n", ep_cfg.bus_type);
++		ret = -EINVAL;
++		goto out;
++	}
++	if (ep_cfg.bus.mipi_csi2.num_data_lanes != HI1337_LANES) {
++		dev_err(s->dev, "data-lanes count %u != expected %u\n",
++			ep_cfg.bus.mipi_csi2.num_data_lanes, HI1337_LANES);
++		ret = -EINVAL;
++		goto out;
++	}
++
++out:
++	fwnode_handle_put(ep);
++	return ret;
++}
++
++static int hi1337_probe(struct i2c_client *client)
++{
++	struct device *dev = &client->dev;
++	struct hi1337_sensor *s;
++	int ret;
++
++	s = devm_kzalloc(dev, sizeof(*s), GFP_KERNEL);
++	if (!s)
++		return -ENOMEM;
++	s->dev = dev;
++	s->client = client;
++	s->cur_mode = &hi1337_modes[0];
++	s->cur_vts = s->cur_mode->vts_def;
++	s->cur_exp = HI1337_EXP_DEF;
++	s->cur_gain = HI1337_GAIN_DEF;
++	s->dgain_ratio = 256;
++
++	ret = hi1337_parse_fwnode(s);
++	if (ret)
++		return ret;
++
++	s->mclk = devm_clk_get(dev, "mclk");
++	if (IS_ERR(s->mclk))
++		return dev_err_probe(dev, PTR_ERR(s->mclk), "failed to get mclk\n");
++
++	s->avdd = devm_regulator_get(dev, "avdd");
++	if (IS_ERR(s->avdd))
++		return dev_err_probe(dev, PTR_ERR(s->avdd), "failed to get avdd\n");
++	s->dovdd = devm_regulator_get(dev, "dovdd");
++	if (IS_ERR(s->dovdd))
++		return dev_err_probe(dev, PTR_ERR(s->dovdd), "failed to get dovdd\n");
++	s->dvdd = devm_regulator_get_optional(dev, "dvdd");
++	if (IS_ERR(s->dvdd)) {
++		if (PTR_ERR(s->dvdd) == -ENODEV)
++			return dev_err_probe(dev, -ENODEV, "missing required dvdd-supply\n");
++		return PTR_ERR(s->dvdd);
++	}
++	s->rst = devm_gpiod_get(dev, "reset", GPIOD_OUT_LOW);
++	if (IS_ERR(s->rst))
++		return dev_err_probe(dev, PTR_ERR(s->rst), "failed to get reset-gpios\n");
++
++	s->pinctrl = devm_pinctrl_get(dev);
++	if (IS_ERR(s->pinctrl))
++		s->pinctrl = NULL;
++	if (s->pinctrl) {
++		struct pinctrl_state *st;
++
++		st = pinctrl_lookup_state(s->pinctrl, "mclk-on");
++		s->pins_mclk_on = IS_ERR(st) ? NULL : st;
++		st = pinctrl_lookup_state(s->pinctrl, "mclk-off");
++		s->pins_mclk_off = IS_ERR(st) ? NULL : st;
++	}
++
++	v4l2_i2c_subdev_init(&s->subdev, client, &hi1337_subdev_ops);
++	s->subdev.dev = dev;
++	s->subdev.internal_ops = &hi1337_internal_ops;
++	s->subdev.flags |= V4L2_SUBDEV_FL_HAS_DEVNODE;
++	s->subdev.entity.ops = &hi1337_entity_ops;
++	s->subdev.entity.function = MEDIA_ENT_F_CAM_SENSOR;
++	s->pad.flags = MEDIA_PAD_FL_SOURCE;
++
++	mutex_init(&s->mutex);
++
++	ret = hi1337_init_controls(s);
++	if (ret)
++		goto err_mutex;
++
++	ret = media_entity_pads_init(&s->subdev.entity, 1, &s->pad);
++	if (ret)
++		goto err_ctrl;
++
++	s->subdev.state_lock = &s->mutex;
++	ret = v4l2_subdev_init_finalize(&s->subdev);
++	if (ret)
++		goto err_entity;
++
++	ret = hi1337_power_on(s);
++	if (ret)
++		goto err_finalize;
++	usleep_range(2000, 3000);
++	ret = hi1337_check_id(s);
++	hi1337_power_off(s);
++	if (ret) {
++		dev_info(dev, "HI1337 ID check failed at 0x%02x\n", client->addr);
++		ret = -ENODEV;
++		goto err_finalize;
++	}
++
++	pm_runtime_enable(dev);
++	pm_runtime_set_suspended(dev);
++
++	ret = v4l2_async_register_subdev_sensor(&s->subdev);
++	if (ret)
++		goto err_pm;
++
++	dev_info(dev, "registered hi1337 V4L2 subdev\n");
++	return 0;
++
++err_pm:
++	pm_runtime_disable(dev);
++err_finalize:
++	v4l2_subdev_cleanup(&s->subdev);
++err_entity:
++	media_entity_cleanup(&s->subdev.entity);
++err_ctrl:
++	v4l2_ctrl_handler_free(&s->ctrl_handler);
++err_mutex:
++	mutex_destroy(&s->mutex);
++	return ret;
++}
++
++static void hi1337_remove(struct i2c_client *client)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(client);
++	struct hi1337_sensor *s = to_hi1337(sd);
++
++	v4l2_async_unregister_subdev(&s->subdev);
++	v4l2_subdev_cleanup(&s->subdev);
++	media_entity_cleanup(&s->subdev.entity);
++	v4l2_ctrl_handler_free(&s->ctrl_handler);
++	mutex_destroy(&s->mutex);
++
++	pm_runtime_disable(&client->dev);
++	if (s->powered)
++		hi1337_power_off(s);
++	pm_runtime_set_suspended(&client->dev);
++}
++
++static const struct of_device_id hi1337_of_match[] = {
++	{ .compatible = "hynix,hi1337" },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(of, hi1337_of_match);
++
++static const struct i2c_device_id hi1337_id_table[] = {
++	{ "hi1337", 0 },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(i2c, hi1337_id_table);
++
++static const struct dev_pm_ops hi1337_pm_ops = {
++	SET_RUNTIME_PM_OPS(hi1337_runtime_suspend, hi1337_runtime_resume, NULL)
++};
++
++static struct i2c_driver hi1337_i2c_driver = {
++	.driver = {
++		.name = "hi1337",
++		.pm = &hi1337_pm_ops,
++		.of_match_table = hi1337_of_match,
++	},
++	.probe = hi1337_probe,
++	.remove = hi1337_remove,
++	.id_table = hi1337_id_table,
++};
++
++module_i2c_driver(hi1337_i2c_driver);
++
++MODULE_DESCRIPTION("Hynix HI1337 RAW10 sensor (Redmi 9A main)");
++MODULE_LICENSE("GPL");
+diff --git a/drivers/media/i2c/hi259.c b/drivers/media/i2c/hi259.c
+new file mode 100644
+index 000000000..b35648dc7
+--- /dev/null
++++ b/drivers/media/i2c/hi259.c
+@@ -0,0 +1,934 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Hynix HI259 RAW10 macro sensor (Redmi 9A macro)
++ * Ported from stock 4.19 driver: hynix_hi259_i/hynix_hi259_i_Sensor.c
++ *
++ * Extraction notes:
++ * MULTI_WRITE=0 in stock source: init table is the 673 inline write_cmos_sensor calls
++ * (NOT addr_data_pair_init_hi259 which is inside inactive #if MULTI_WRITE branch).
++ * Raw ID at reg 0x04 is 0xe1 (_II adds 1, _III adds 2 in return_sensor_id).
++ * Default pw_seq uses stock HI259_I (ends GPIO109 RST/PWDN LOW). If cam_id_probe shows
++ * only HI259_III succeeds on the device, replace hi259_power_seq[] in hi259.c with:
++ *   { PIN_RST, true, 0, 5 }, { PIN_DOVDD, false, 1800000, 1 },
++ *   { PIN_AVDD, false, 2800000, 1 }, { PIN_MCLK, false, 0, 5 }, { PIN_RST, true, 0, 2 },
++ * Stock set_dummy() has VTS register writes commented out -> VBLANK fixed read-only.
++ * Exposure writes stock shutter bank/latch registers (0x03,0x1f,0x22,0x23).
++ *
++ * DT supplies: "avdd", "dovdd"
++ * DT clock: clock-names = "mclk" (24 MHz)
++ * DT reset-gpios: MUST use flag 0 (GPIO_ACTIVE_HIGH) — driver sets physical levels
++ * directly to match stock Vol_Low/Vol_High and powers off with physical low.
++ */
++
++#include <linux/clk.h>
++#include <linux/delay.h>
++#include <linux/err.h>
++#include <linux/gpio/consumer.h>
++#include <linux/i2c.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/pinctrl/consumer.h>
++#include <linux/pm_runtime.h>
++#include <linux/regulator/consumer.h>
++#include <media/media-entity.h>
++#include <media/v4l2-async.h>
++#include <media/v4l2-common.h>
++#include <media/v4l2-ctrls.h>
++#include <media/v4l2-fwnode.h>
++#include <media/v4l2-subdev.h>
++
++#define HI259_MBUS_CODE		MEDIA_BUS_FMT_SBGGR10_1X10
++#define HI259_LANES		1
++#define HI259_LINK_FREQ		392000000ULL
++#define HI259_PIXEL_RATE		78400000ULL
++#define HI259_CHIP_ID		0xe1
++#define HI259_MARGIN		4
++#define HI259_MODE_WIDTH		1600
++#define HI259_MODE_HEIGHT		1200
++#define HI259_VTS_MAX		65530
++#define HI259_EXP_MIN		4
++#define HI259_EXP_DEF		725
++#define HI259_VBLANK_MIN		250
++#define HI259_VBLANK_MAX		64330
++#define HI259_GAIN_MIN		64
++#define HI259_GAIN_MAX		512
++#define HI259_GAIN_STEP		1
++#define HI259_GAIN_DEF		64
++#define HI259_VBLANK_STEP		1
++#define HI259_AUTO_EXTEND_VTS	0
++
++struct hi259_mode {
++	u32 width;
++	u32 height;
++	u32 hts_def;
++	u32 vts_def;
++	u64 pixel_rate;
++	u64 link_freq;
++};
++
++static const struct hi259_mode hi259_modes[] = {
++	{
++		.width = HI259_MODE_WIDTH,
++		.height = HI259_MODE_HEIGHT,
++		.hts_def = 1800,
++		.vts_def = 1450,
++		.pixel_rate = HI259_PIXEL_RATE,
++		.link_freq = HI259_LINK_FREQ,
++	},
++};
++
++struct reg8 {
++	u8 reg;
++	u8 val;
++};
++
++static const struct reg8 hi259_init_regs[] = {
++	{ 0x03, 0x00 }, { 0x01, 0x01 }, { 0x01, 0x03 }, { 0x01, 0x01 }, { 0x03, 0x02 }, { 0x1f, 0x01 }, { 0x03, 0x00 }, { 0x07, 0x05 },
++	{ 0x08, 0x62 }, { 0x09, 0x13 }, { 0x07, 0x85 }, { 0x07, 0x85 }, { 0x07, 0x85 }, { 0x0a, 0x80 }, { 0x07, 0xc5 }, { 0x03, 0x00 },
++	{ 0x10, 0x00 }, { 0x11, 0x80 }, { 0x13, 0x01 }, { 0x14, 0x20 }, { 0x15, 0x81 }, { 0x17, 0x10 }, { 0x1a, 0x00 }, { 0x1c, 0x00 },
++	{ 0x1f, 0x00 }, { 0x20, 0x00 }, { 0x21, 0x0e }, { 0x22, 0x00 }, { 0x23, 0x10 }, { 0x24, 0x00 }, { 0x25, 0x0e }, { 0x26, 0x00 },
++	{ 0x27, 0x10 }, { 0x28, 0x04 }, { 0x29, 0xb0 }, { 0x2a, 0x06 }, { 0x2b, 0x40 }, { 0x30, 0x00 }, { 0x31, 0x00 }, { 0x32, 0x00 },
++	{ 0x33, 0x00 }, { 0x34, 0x00 }, { 0x35, 0x00 }, { 0x36, 0x00 }, { 0x37, 0x00 }, { 0x38, 0x02 }, { 0x39, 0x60 }, { 0x3a, 0x03 },
++	{ 0x3b, 0x20 }, { 0x4c, 0x07 }, { 0x4d, 0x08 }, { 0x4e, 0x05 }, { 0x4f, 0xaa }, { 0x54, 0x02 }, { 0x55, 0x03 }, { 0x56, 0x04 },
++	{ 0x57, 0x40 }, { 0x58, 0x03 }, { 0x5c, 0x0a }, { 0x60, 0x00 }, { 0x61, 0x00 }, { 0x62, 0x80 }, { 0x68, 0x03 }, { 0x69, 0x42 },
++	{ 0x80, 0x00 }, { 0x81, 0x08 }, { 0x82, 0x00 }, { 0x83, 0x06 }, { 0x84, 0x06 }, { 0x85, 0x50 }, { 0x86, 0x04 }, { 0x87, 0xc0 },
++	{ 0x88, 0x00 }, { 0x89, 0x06 }, { 0x8a, 0x02 }, { 0x8b, 0x60 }, { 0x90, 0x00 }, { 0x91, 0x02 }, { 0xa0, 0x01 }, { 0xa1, 0x40 },
++	{ 0xa2, 0x40 }, { 0xa3, 0x40 }, { 0xa4, 0x40 }, { 0xe4, 0x10 }, { 0xe5, 0x00 }, { 0x03, 0x01 }, { 0x10, 0x21 }, { 0x11, 0x00 },
++	{ 0x12, 0x3f }, { 0x13, 0x08 }, { 0x14, 0x04 }, { 0x15, 0x01 }, { 0x16, 0x00 }, { 0x17, 0x03 }, { 0x18, 0x00 }, { 0x19, 0x00 },
++	{ 0x20, 0x60 }, { 0x21, 0x00 }, { 0x22, 0x20 }, { 0x23, 0x3c }, { 0x24, 0x5c }, { 0x25, 0x00 }, { 0x26, 0x60 }, { 0x27, 0x07 },
++	{ 0x28, 0x80 }, { 0x29, 0x00 }, { 0x2a, 0xff }, { 0x2b, 0x20 }, { 0x2c, 0x80 }, { 0x2d, 0x80 }, { 0x2e, 0x80 }, { 0x2f, 0x80 },
++	{ 0x85, 0x10 }, { 0x30, 0x7b }, { 0x31, 0x01 }, { 0x32, 0xfe }, { 0x33, 0x00 }, { 0x34, 0x51 }, { 0x35, 0xb6 }, { 0x36, 0xfc },
++	{ 0x38, 0x66 }, { 0x39, 0x66 }, { 0x40, 0x00 }, { 0x41, 0x00 }, { 0x42, 0x00 }, { 0x43, 0x00 }, { 0x44, 0x00 }, { 0x45, 0x00 },
++	{ 0x48, 0x00 }, { 0x49, 0x00 }, { 0x4a, 0x00 }, { 0x4b, 0x00 }, { 0x4c, 0x00 }, { 0x4d, 0x00 }, { 0x50, 0x00 }, { 0x51, 0x00 },
++	{ 0x52, 0x00 }, { 0x53, 0x00 }, { 0x54, 0x00 }, { 0x55, 0x00 }, { 0x58, 0x00 }, { 0x59, 0x00 }, { 0x5a, 0x00 }, { 0x5b, 0x00 },
++	{ 0x5c, 0x00 }, { 0x5d, 0x00 }, { 0x80, 0x00 }, { 0x81, 0x00 }, { 0x82, 0x00 }, { 0x83, 0x00 }, { 0x88, 0x20 }, { 0x8a, 0x30 },
++	{ 0x8c, 0x00 }, { 0x90, 0x00 }, { 0x91, 0x60 }, { 0x92, 0x00 }, { 0x93, 0x60 }, { 0x03, 0x02 }, { 0x10, 0x00 }, { 0x11, 0x00 },
++	{ 0x12, 0x70 }, { 0x13, 0x00 }, { 0x16, 0x00 }, { 0x17, 0x00 }, { 0x19, 0x00 }, { 0x1a, 0x10 }, { 0x1b, 0x00 }, { 0x1c, 0xc0 },
++	{ 0x1d, 0x20 }, { 0x20, 0x04 }, { 0x21, 0x04 }, { 0x22, 0x06 }, { 0x23, 0x10 }, { 0x24, 0x04 }, { 0x28, 0x00 }, { 0x29, 0x06 },
++	{ 0x2a, 0x00 }, { 0x2e, 0x00 }, { 0x2f, 0x2c }, { 0x30, 0x00 }, { 0x31, 0x44 }, { 0x32, 0x02 }, { 0x33, 0x00 }, { 0x34, 0x00 },
++	{ 0x35, 0x00 }, { 0x36, 0x06 }, { 0x37, 0xc0 }, { 0x38, 0x00 }, { 0x39, 0x32 }, { 0x3a, 0x02 }, { 0x3b, 0x04 }, { 0x3c, 0x04 },
++	{ 0x3d, 0xfe }, { 0x3e, 0x00 }, { 0x3f, 0x00 }, { 0x40, 0x00 }, { 0x41, 0x17 }, { 0x42, 0x11 }, { 0x43, 0x25 }, { 0x47, 0x00 },
++	{ 0x48, 0x9a }, { 0x49, 0x24 }, { 0x4a, 0x0f }, { 0x4b, 0x20 }, { 0x4c, 0x06 }, { 0x4d, 0xc0 }, { 0x50, 0xa9 }, { 0x51, 0x1c },
++	{ 0x52, 0x73 }, { 0x54, 0xc0 }, { 0x55, 0x40 }, { 0x56, 0x11 }, { 0x57, 0x00 }, { 0x58, 0x18 }, { 0x59, 0x16 }, { 0x5b, 0x00 },
++	{ 0x62, 0x00 }, { 0x63, 0xc8 }, { 0x67, 0x3f }, { 0x68, 0xc0 }, { 0x70, 0x03 }, { 0x71, 0xc7 }, { 0x72, 0x06 }, { 0x73, 0x75 },
++	{ 0x74, 0x03 }, { 0x75, 0xc7 }, { 0x76, 0x05 }, { 0x77, 0x1d }, { 0xa0, 0x01 }, { 0xa1, 0x2c }, { 0xa2, 0x02 }, { 0xa3, 0xe0 },
++	{ 0xa4, 0x03 }, { 0xa5, 0x84 }, { 0xa6, 0x06 }, { 0xa7, 0xf6 }, { 0xb0, 0x02 }, { 0xb1, 0x10 }, { 0xb2, 0x02 }, { 0xb3, 0xdc },
++	{ 0xb4, 0x03 }, { 0xb5, 0xe2 }, { 0xb6, 0x06 }, { 0xb7, 0xf2 }, { 0xc0, 0x02 }, { 0xc1, 0x10 }, { 0xc2, 0x02 }, { 0xc3, 0xde },
++	{ 0xc4, 0x03 }, { 0xc5, 0xe2 }, { 0xc6, 0x06 }, { 0xc7, 0xf4 }, { 0xc8, 0x01 }, { 0xc9, 0x8e }, { 0xca, 0x01 }, { 0xcb, 0x3e },
++	{ 0xcc, 0x03 }, { 0xcd, 0x1e }, { 0xce, 0x02 }, { 0xcf, 0xe2 }, { 0xd0, 0x00 }, { 0xd1, 0x00 }, { 0xd2, 0x00 }, { 0xd3, 0x00 },
++	{ 0xd4, 0x0c }, { 0xd5, 0x00 }, { 0xe0, 0x1c }, { 0xe1, 0x1c }, { 0xe2, 0x1c }, { 0xe3, 0x04 }, { 0xe4, 0x1c }, { 0xe5, 0x01 },
++	{ 0xe8, 0x00 }, { 0xe9, 0x00 }, { 0xea, 0x00 }, { 0xeb, 0x00 }, { 0xec, 0x00 }, { 0xed, 0x00 }, { 0xf0, 0x70 }, { 0xf1, 0x00 },
++	{ 0xf2, 0x82 }, { 0xf3, 0x00 }, { 0x03, 0x03 }, { 0x10, 0x00 }, { 0x11, 0x80 }, { 0x12, 0x00 }, { 0x13, 0x02 }, { 0x14, 0x06 },
++	{ 0x15, 0xeb }, { 0x16, 0x06 }, { 0x17, 0xf5 }, { 0x18, 0x00 }, { 0x19, 0xe8 }, { 0x1a, 0x06 }, { 0x1b, 0xf6 }, { 0x1c, 0x00 },
++	{ 0x1d, 0xe8 }, { 0x1e, 0x06 }, { 0x1f, 0xf6 }, { 0x20, 0x00 }, { 0x21, 0xe8 }, { 0x22, 0x01 }, { 0x23, 0x1c }, { 0x24, 0x00 },
++	{ 0x25, 0xe8 }, { 0x26, 0x01 }, { 0x27, 0x1c }, { 0x28, 0x00 }, { 0x29, 0xe8 }, { 0x2a, 0x01 }, { 0x2b, 0x1e }, { 0x2c, 0x00 },
++	{ 0x2d, 0xe8 }, { 0x2e, 0x01 }, { 0x2f, 0x1e }, { 0x30, 0x01 }, { 0x31, 0x2c }, { 0x32, 0x06 }, { 0x33, 0xf6 }, { 0x34, 0x01 },
++	{ 0x35, 0x2c }, { 0x36, 0x06 }, { 0x37, 0xf6 }, { 0x38, 0x06 }, { 0x39, 0xf1 }, { 0x3a, 0x06 }, { 0x3b, 0xfb }, { 0x3c, 0x00 },
++	{ 0x3d, 0x04 }, { 0x3e, 0x00 }, { 0x3f, 0x0a }, { 0x40, 0x00 }, { 0x41, 0x04 }, { 0x42, 0x00 }, { 0x43, 0x3c }, { 0x44, 0x00 },
++	{ 0x45, 0x02 }, { 0x46, 0x00 }, { 0x47, 0x74 }, { 0x48, 0x00 }, { 0x49, 0x06 }, { 0x4a, 0x00 }, { 0x4b, 0x3a }, { 0x4c, 0x00 },
++	{ 0x4d, 0x06 }, { 0x4e, 0x00 }, { 0x4f, 0x3a }, { 0x50, 0x00 }, { 0x51, 0x0a }, { 0x52, 0x00 }, { 0x53, 0x38 }, { 0x54, 0x00 },
++	{ 0x55, 0x0a }, { 0x56, 0x00 }, { 0x57, 0x38 }, { 0x58, 0x00 }, { 0x59, 0x0a }, { 0x5a, 0x00 }, { 0x5b, 0x38 }, { 0x60, 0x00 },
++	{ 0x61, 0x07 }, { 0x62, 0x00 }, { 0x63, 0x15 }, { 0x64, 0x00 }, { 0x65, 0x07 }, { 0x66, 0x00 }, { 0x68, 0x00 }, { 0x69, 0x04 },
++	{ 0x6a, 0x00 }, { 0x6b, 0x3e }, { 0x70, 0x00 }, { 0x71, 0xbe }, { 0x72, 0x06 }, { 0x73, 0xfa }, { 0x74, 0x00 }, { 0x75, 0xc8 },
++	{ 0x76, 0x00 }, { 0x77, 0xe4 }, { 0x78, 0x00 }, { 0x79, 0xc8 }, { 0x7a, 0x00 }, { 0x7b, 0xe4 }, { 0x7c, 0x06 }, { 0x7d, 0xf8 },
++	{ 0x7e, 0x06 }, { 0x7f, 0xfc }, { 0x80, 0x02 }, { 0x81, 0xe4 }, { 0x82, 0x03 }, { 0x83, 0x2e }, { 0x84, 0x02 }, { 0x85, 0xe4 },
++	{ 0x86, 0x03 }, { 0x87, 0x2e }, { 0x88, 0x06 }, { 0x89, 0xf8 }, { 0x8a, 0x06 }, { 0x8b, 0xfc }, { 0x90, 0x00 }, { 0x91, 0xbe },
++	{ 0x92, 0x06 }, { 0x93, 0xf6 }, { 0x94, 0x00 }, { 0x95, 0xbe }, { 0x96, 0x06 }, { 0x97, 0xf6 }, { 0x98, 0x06 }, { 0x99, 0xf6 },
++	{ 0x9a, 0x00 }, { 0x9b, 0xbe }, { 0x9c, 0x06 }, { 0x9d, 0xf6 }, { 0x9e, 0x00 }, { 0x9f, 0xbe }, { 0xa0, 0x00 }, { 0xa1, 0x06 },
++	{ 0xa2, 0x00 }, { 0xa3, 0x16 }, { 0xa4, 0x00 }, { 0xa5, 0x06 }, { 0xa6, 0x00 }, { 0xa7, 0x16 }, { 0xa8, 0x00 }, { 0xa9, 0xc0 },
++	{ 0xaa, 0x00 }, { 0xab, 0xd0 }, { 0xac, 0x00 }, { 0xad, 0xc0 }, { 0xae, 0x00 }, { 0xaf, 0xd0 }, { 0xb0, 0x00 }, { 0xb1, 0xe6 },
++	{ 0xb2, 0x06 }, { 0xb3, 0xfa }, { 0xb4, 0x00 }, { 0xb5, 0xe6 }, { 0xb6, 0x06 }, { 0xb7, 0xfa }, { 0xe0, 0x00 }, { 0xe1, 0xbe },
++	{ 0xe2, 0x02 }, { 0xe3, 0xe0 }, { 0xe4, 0x03 }, { 0xe5, 0x05 }, { 0xe6, 0x06 }, { 0xe7, 0xda }, { 0xe8, 0x00 }, { 0xe9, 0xe6 },
++	{ 0xea, 0x02 }, { 0xeb, 0xe0 }, { 0xec, 0x06 }, { 0xed, 0xfc }, { 0xee, 0x00 }, { 0xef, 0x00 }, { 0xf6, 0x00 }, { 0xf7, 0x04 },
++	{ 0xf8, 0x00 }, { 0xf9, 0x0a }, { 0x03, 0x04 }, { 0x10, 0x02 }, { 0x11, 0x04 }, { 0x12, 0x00 }, { 0x13, 0x00 }, { 0x14, 0x02 },
++	{ 0x1a, 0x00 }, { 0x1b, 0x30 }, { 0x1c, 0x00 }, { 0x1d, 0xc0 }, { 0x1e, 0x44 }, { 0x20, 0x00 }, { 0x21, 0x38 }, { 0x22, 0x00 },
++	{ 0x23, 0x70 }, { 0x24, 0x00 }, { 0x25, 0xa8 }, { 0x26, 0x00 }, { 0x27, 0xc5 }, { 0x28, 0x01 }, { 0x29, 0x8a }, { 0x2a, 0x02 },
++	{ 0x2b, 0x4f }, { 0x30, 0x01 }, { 0x31, 0x3c }, { 0x32, 0x01 }, { 0x33, 0x3c }, { 0x34, 0x01 }, { 0x35, 0x34 }, { 0x36, 0x01 },
++	{ 0x37, 0x02 }, { 0x38, 0x01 }, { 0x39, 0x02 }, { 0x3a, 0x01 }, { 0x3b, 0x02 }, { 0x40, 0x01 }, { 0x41, 0x3e }, { 0x42, 0x01 },
++	{ 0x43, 0x3e }, { 0x44, 0x01 }, { 0x45, 0x3e }, { 0x46, 0x01 }, { 0x47, 0x02 }, { 0x48, 0x01 }, { 0x49, 0x02 }, { 0x4a, 0x01 },
++	{ 0x4b, 0x02 }, { 0x50, 0x00 }, { 0x58, 0x00 }, { 0x59, 0xc0 }, { 0x5a, 0x06 }, { 0x5b, 0xfa }, { 0x5c, 0x00 }, { 0x5d, 0xc0 },
++	{ 0x5e, 0x06 }, { 0x5f, 0xfa }, { 0x60, 0x00 }, { 0x61, 0x60 }, { 0x62, 0x00 }, { 0x63, 0x40 }, { 0x64, 0x00 }, { 0x65, 0x60 },
++	{ 0x66, 0x00 }, { 0x67, 0x40 }, { 0x68, 0x00 }, { 0x69, 0x60 }, { 0x6a, 0x00 }, { 0x6b, 0x40 }, { 0x70, 0x18 }, { 0x71, 0x20 },
++	{ 0x72, 0x20 }, { 0x73, 0x00 }, { 0x80, 0x6f }, { 0x81, 0x00 }, { 0x82, 0x2f }, { 0x83, 0x00 }, { 0x84, 0x13 }, { 0x85, 0x01 },
++	{ 0x86, 0x00 }, { 0x87, 0x00 }, { 0x90, 0x03 }, { 0x91, 0x06 }, { 0x92, 0x06 }, { 0x93, 0x06 }, { 0x94, 0x06 }, { 0x95, 0x00 },
++	{ 0x96, 0x40 }, { 0x97, 0x50 }, { 0x98, 0x70 }, { 0xa0, 0x06 }, { 0xa1, 0xf6 }, { 0xa2, 0x06 }, { 0xa3, 0xf6 }, { 0xa4, 0x06 },
++	{ 0xa5, 0xf6 }, { 0xa6, 0x01 }, { 0xa7, 0x02 }, { 0xa8, 0x01 }, { 0xa9, 0x02 }, { 0xaa, 0x01 }, { 0xab, 0x02 }, { 0xb0, 0x04 },
++	{ 0xb1, 0x04 }, { 0xb2, 0x00 }, { 0xb3, 0x04 }, { 0xb4, 0x00 }, { 0xc0, 0x00 }, { 0xc1, 0x48 }, { 0xc2, 0x00 }, { 0xc3, 0x6e },
++	{ 0xc4, 0x00 }, { 0xc5, 0x4d }, { 0xc6, 0x00 }, { 0xc7, 0x6c }, { 0xc8, 0x00 }, { 0xc9, 0x4f }, { 0xca, 0x00 }, { 0xcb, 0x6a },
++	{ 0xcc, 0x00 }, { 0xcd, 0x50 }, { 0xce, 0x00 }, { 0xcf, 0x68 }, { 0xd0, 0x07 }, { 0xd1, 0x00 }, { 0xd2, 0x03 }, { 0xd3, 0x03 },
++	{ 0xe0, 0x00 }, { 0xe1, 0x10 }, { 0xe2, 0x67 }, { 0xe3, 0x00 }, { 0x03, 0x08 }, { 0x10, 0x07 }, { 0x20, 0x01 }, { 0x21, 0x00 },
++	{ 0x22, 0x01 }, { 0x23, 0x00 }, { 0x24, 0x01 }, { 0x25, 0x00 }, { 0x26, 0x01 }, { 0x27, 0x00 }, { 0x28, 0x01 }, { 0x29, 0x00 },
++	{ 0x2a, 0x01 }, { 0x2b, 0x00 }, { 0x2c, 0x01 }, { 0x2d, 0x00 }, { 0x2e, 0x01 }, { 0x2f, 0x00 }, { 0x30, 0x03 }, { 0x31, 0xff },
++	{ 0x32, 0x03 }, { 0x33, 0xff }, { 0x34, 0x03 }, { 0x35, 0xff }, { 0x36, 0x03 }, { 0x37, 0xff }, { 0x40, 0x07 }, { 0x50, 0x01 },
++	{ 0x51, 0x00 }, { 0x52, 0x01 }, { 0x53, 0x00 }, { 0x54, 0x0f }, { 0x55, 0xff }, { 0x03, 0x10 }, { 0x10, 0x00 }, { 0x11, 0x00 },
++	{ 0x03, 0x20 }, { 0x10, 0x00 }, { 0x11, 0x05 }, { 0x12, 0x03 }, { 0x22, 0x01 }, { 0x23, 0x6a }, { 0x26, 0xff }, { 0x27, 0xff },
++	{ 0x29, 0x00 }, { 0x2a, 0x02 }, { 0x2b, 0x00 }, { 0x2c, 0x04 }, { 0x30, 0x00 }, { 0x31, 0x04 }, { 0x40, 0x09 }, { 0x41, 0x1e },
++	{ 0x42, 0x60 }, { 0x52, 0x0f }, { 0x53, 0xf3 }, { 0x60, 0xef }, { 0x61, 0x00 }, { 0x64, 0x0f }, { 0x65, 0x00 }, { 0x03, 0x05 },
++	{ 0x39, 0x56 }, { 0x4c, 0x20 }, { 0x4d, 0x00 }, { 0x4e, 0x40 }, { 0x4f, 0x00 }, { 0x11, 0x00 }, { 0x14, 0x01 }, { 0x16, 0x12 },
++	{ 0x18, 0x80 }, { 0x19, 0x00 }, { 0x1a, 0xf0 }, { 0x24, 0x2b }, { 0x32, 0x1e }, { 0x33, 0x0f }, { 0x34, 0x06 }, { 0x35, 0x05 },
++	{ 0x36, 0x01 }, { 0x37, 0x08 }, { 0x1c, 0x01 }, { 0x1d, 0x09 }, { 0x1e, 0x0f }, { 0x1f, 0x0b }, { 0x30, 0x07 }, { 0x31, 0xd0 },
++	{ 0x10, 0x1d },
++};
++
++static const struct reg8 hi259_preview_regs[] = {
++	{ 0x03, 0x00 }, { 0x07, 0x05 }, { 0x08, 0x62 }, { 0x09, 0x13 }, { 0x07, 0x85 }, { 0x07, 0x85 }, { 0x07, 0x85 }, { 0x0a, 0x80 },
++	{ 0x07, 0xc5 }, { 0x03, 0x00 }, { 0x10, 0x00 }, { 0x20, 0x00 }, { 0x21, 0x10 }, { 0x22, 0x00 }, { 0x23, 0x10 }, { 0x24, 0x00 },
++	{ 0x25, 0x10 }, { 0x26, 0x00 }, { 0x27, 0x10 }, { 0x28, 0x04 }, { 0x29, 0xb0 }, { 0x2a, 0x06 }, { 0x2b, 0x40 }, { 0x30, 0x00 },
++	{ 0x31, 0x10 }, { 0x32, 0x00 }, { 0x33, 0x10 }, { 0x34, 0x00 }, { 0x35, 0x10 }, { 0x36, 0x00 }, { 0x37, 0x10 }, { 0x38, 0x04 },
++	{ 0x39, 0xb0 }, { 0x3a, 0x06 }, { 0x3b, 0x40 }, { 0x4e, 0x05 }, { 0x4f, 0xaa }, { 0x80, 0x00 }, { 0x81, 0x00 }, { 0x82, 0x00 },
++	{ 0x83, 0x00 }, { 0x84, 0x06 }, { 0x85, 0x60 }, { 0x86, 0x04 }, { 0x87, 0xcc }, { 0x88, 0x00 }, { 0x89, 0x00 }, { 0x8a, 0x04 },
++	{ 0x8b, 0xcc }, { 0x03, 0x02 }, { 0x3a, 0x02 }, { 0x03, 0x04 }, { 0xb0, 0x04 }, { 0xb1, 0x04 }, { 0xb2, 0x00 }, { 0xb3, 0x04 },
++	{ 0xb4, 0x00 }, { 0x03, 0x10 }, { 0x10, 0x00 }, { 0x03, 0x05 }, { 0x32, 0x1e }, { 0x33, 0x0f }, { 0x34, 0x06 }, { 0x35, 0x05 },
++	{ 0x36, 0x01 }, { 0x37, 0x08 }, { 0x1a, 0xf0 }, { 0x1c, 0x01 }, { 0x1d, 0x09 }, { 0x1e, 0x0f }, { 0x1f, 0x0b }, { 0x30, 0x07 },
++	{ 0x31, 0xd0 },
++};
++
++
++
++enum hi259_pw_pin {
++	PIN_DOVDD = 0,
++	PIN_DVDD,
++	PIN_AVDD,
++	PIN_MCLK,
++	PIN_RST,
++};
++
++struct hi259_pw_step {
++	u8 pin;
++	bool high;
++	u32 uv;
++	u16 delay_ms;
++};
++
++static const struct hi259_pw_step hi259_power_seq_i[] = {
++	{ PIN_RST, 1, 0, 3 },
++	{ PIN_DOVDD, 0, 1800000, 1 },
++	{ PIN_AVDD, 0, 2800000, 1 },
++	{ PIN_MCLK, 0, 0, 5 },
++	{ PIN_RST, 0, 0, 2 },
++};
++
++static const struct hi259_pw_step hi259_power_seq_iii[] = {
++	{ PIN_RST, false, 0, 5 },
++	{ PIN_DOVDD, false, 1800000, 1 },
++	{ PIN_AVDD, false, 2800000, 1 },
++	{ PIN_MCLK, false, 0, 5 },
++	{ PIN_RST, true, 0, 2 },
++};
++
++struct hi259_sensor {
++	struct device *dev;
++	struct i2c_client *client;
++	struct v4l2_subdev subdev;
++	struct media_pad pad;
++	struct v4l2_ctrl_handler ctrl_handler;
++	struct mutex mutex;
++
++	struct clk *mclk;
++	bool mclk_on;
++	struct regulator *avdd;
++	bool avdd_on;
++	struct regulator *dovdd;
++	bool dovdd_on;
++	struct gpio_desc *rst;
++	struct pinctrl *pinctrl;
++	struct pinctrl_state *pins_mclk_on;
++	struct pinctrl_state *pins_mclk_off;
++
++	bool use_iii_seq;
++	bool powered;
++	bool streaming;
++	const struct hi259_mode *cur_mode;
++	u32 cur_vts;
++	int cur_exp;
++	int cur_gain;
++	u32 dgain_ratio;
++
++	struct v4l2_ctrl *ctrl_exposure;
++	struct v4l2_ctrl *ctrl_vblank;
++};
++
++static inline struct hi259_sensor *to_hi259(struct v4l2_subdev *sd)
++{
++	return container_of(sd, struct hi259_sensor, subdev);
++}
++
++static void hi259_write_vts(struct hi259_sensor *s, u32 vts);
++static void hi259_write_exposure(struct hi259_sensor *s, int shutter);
++static void hi259_write_gain(struct hi259_sensor *s, int gain);
++
++static int hi259_enable_rail(struct hi259_sensor *s, struct regulator *r, bool *flag, u32 uv)
++{
++	int ret;
++
++	if (!r || IS_ERR(r))
++		return -ENODEV;
++	if (*flag)
++		return 0;
++
++	ret = regulator_set_voltage(r, uv, uv);
++	if (ret) {
++		dev_err(s->dev, "set voltage %u failed: %d\n", uv, ret);
++		return ret;
++	}
++	ret = regulator_enable(r);
++	if (ret) {
++		dev_err(s->dev, "regulator enable failed: %d\n", ret);
++		return ret;
++	}
++	*flag = true;
++	return 0;
++}
++
++static void hi259_disable_rail(struct hi259_sensor *s, struct regulator *r, bool *flag)
++{
++	if (*flag && r && !IS_ERR(r)) {
++		regulator_disable(r);
++		*flag = false;
++	}
++}
++
++static int hi259_mclk_enable(struct hi259_sensor *s)
++{
++	int ret;
++
++	if (s->mclk_on)
++		return 0;
++	ret = clk_set_rate(s->mclk, 24000000);
++	if (ret)
++		return ret;
++	if (s->pins_mclk_on)
++		pinctrl_select_state(s->pinctrl, s->pins_mclk_on);
++	ret = clk_prepare_enable(s->mclk);
++	if (ret)
++		return ret;
++	s->mclk_on = true;
++	return 0;
++}
++
++static void hi259_mclk_disable(struct hi259_sensor *s)
++{
++	if (!s->mclk_on)
++		return;
++	if (s->pins_mclk_off)
++		pinctrl_select_state(s->pinctrl, s->pins_mclk_off);
++	clk_disable_unprepare(s->mclk);
++	s->mclk_on = false;
++}
++
++static void hi259_step_delay(u16 ms)
++{
++	if (ms)
++		usleep_range((u32)ms * 1000, (u32)ms * 1000 + 200);
++}
++
++static void hi259_power_off(struct hi259_sensor *s);
++
++static int hi259_power_on(struct hi259_sensor *s)
++{
++	int i, ret;
++
++	if (s->powered)
++		return 0;
++
++	const struct hi259_pw_step *seq = s->use_iii_seq ? hi259_power_seq_iii : hi259_power_seq_i;
++	int nseq = s->use_iii_seq ? ARRAY_SIZE(hi259_power_seq_iii) : ARRAY_SIZE(hi259_power_seq_i);
++	for (i = 0; i < nseq; i++) {
++		const struct hi259_pw_step *st = &seq[i];
++
++		ret = 0;
++		switch (st->pin) {
++		case PIN_DOVDD:
++			ret = hi259_enable_rail(s, s->dovdd, &s->dovdd_on, st->uv);
++			break;
++		case PIN_AVDD:
++			ret = hi259_enable_rail(s, s->avdd, &s->avdd_on, st->uv);
++			break;
++		case PIN_MCLK:
++			ret = hi259_mclk_enable(s);
++			break;
++		case PIN_RST:
++			ret = gpiod_set_value_cansleep(s->rst, st->high ? 1 : 0);
++			break;
++		}
++		if (ret) {
++			dev_err(s->dev, "power_on step %d failed: %d\n", i, ret);
++			hi259_power_off(s);
++			return ret;
++		}
++		hi259_step_delay(st->delay_ms);
++	}
++	hi259_step_delay(5);
++	s->powered = true;
++	return 0;
++}
++
++static void hi259_power_off(struct hi259_sensor *s)
++{
++	int i;
++
++	const struct hi259_pw_step *seq = s->use_iii_seq ? hi259_power_seq_iii : hi259_power_seq_i;
++	int nseq = s->use_iii_seq ? ARRAY_SIZE(hi259_power_seq_iii) : ARRAY_SIZE(hi259_power_seq_i);
++	for (i = nseq - 1; i >= 0; i--) {
++		const struct hi259_pw_step *st = &seq[i];
++
++		hi259_step_delay(st->delay_ms);
++		switch (st->pin) {
++		case PIN_DOVDD:
++			hi259_disable_rail(s, s->dovdd, &s->dovdd_on);
++			break;
++		case PIN_AVDD:
++			hi259_disable_rail(s, s->avdd, &s->avdd_on);
++			break;
++		case PIN_MCLK:
++			hi259_mclk_disable(s);
++			break;
++		case PIN_RST:
++			gpiod_set_value_cansleep(s->rst, 0);
++			break;
++		}
++	}
++
++	gpiod_set_value_cansleep(s->rst, 0);
++	hi259_mclk_disable(s);
++	hi259_disable_rail(s, s->dovdd, &s->dovdd_on);
++	hi259_disable_rail(s, s->avdd, &s->avdd_on);
++	s->powered = false;
++	s->streaming = false;
++}
++
++
++static int hi259_w8(struct hi259_sensor *s, u8 reg, u8 val)
++{
++	u8 buf[2] = { reg, val };
++	struct i2c_msg msg = {
++		.addr = s->client->addr,
++		.flags = 0,
++		.len = 2,
++		.buf = buf,
++	};
++	int ret = i2c_transfer(s->client->adapter, &msg, 1);
++
++	return ret == 1 ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int hi259_r8(struct hi259_sensor *s, u8 reg, u8 *val)
++{
++	u8 ptr = reg;
++	struct i2c_msg msgs[2] = {
++		{ .addr = s->client->addr, .flags = 0, .len = 1, .buf = &ptr },
++		{ .addr = s->client->addr, .flags = I2C_M_RD, .len = 1, .buf = val },
++	};
++	int ret = i2c_transfer(s->client->adapter, msgs, 2);
++
++	return ret == 2 ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int hi259_write_table(struct hi259_sensor *s, const struct reg8 *tbl, u32 n)
++{
++	u32 i;
++	int ret;
++
++	for (i = 0; i < n; i++) {
++		ret = hi259_w8(s, tbl[i].reg, tbl[i].val);
++		if (ret) {
++			dev_err(s->dev, "I2C write reg 0x%02x failed at idx %u: %d\n",
++				tbl[i].reg, i, ret);
++			return ret;
++		}
++	}
++	return 0;
++}
++
++
++static void hi259_write_vts(struct hi259_sensor *s, u32 vts)
++{
++	s->cur_vts = clamp_t(u32, vts, s->cur_mode->vts_def, 65530);
++}
++
++static void hi259_write_exposure(struct hi259_sensor *s, int shutter)
++{
++	shutter = clamp(shutter, 4, (int)(s->cur_vts - 4));
++	hi259_w8(s, 0x03, 0x00);
++	hi259_w8(s, 0x1f, 0x01);
++	hi259_w8(s, 0x03, 0x20);
++	hi259_w8(s, 0x22, (shutter >> 8) & 0xff);
++	hi259_w8(s, 0x23, shutter & 0xff);
++	hi259_w8(s, 0x03, 0x00);
++	hi259_w8(s, 0x1f, 0x00);
++}
++
++static void hi259_write_gain(struct hi259_sensor *s, int gain)
++{
++	u16 reg_gain;
++
++	gain = clamp(gain, 64, 512);
++	reg_gain = (u16)((((256 * 64) / gain) - 17) * 2);
++	hi259_w8(s, 0x03, 0x20);
++	hi259_w8(s, 0x60, (reg_gain >> 1) & 0xff);
++	hi259_w8(s, 0x61, reg_gain & 0x01);
++}
++
++
++static int hi259_check_id(struct hi259_sensor *s)
++{
++	u8 b0 = 0;
++	u16 id = 0;
++	int ret;
++
++	ret = hi259_r8(s, 0x04, &b0);
++	if (ret)
++		return ret;
++	id = b0;
++	dev_info(s->dev, "HI259 raw chip id = 0x%04x (client 0x%02x)\n", id, s->client->addr);
++	return id == 0xe1 ? 0 : -ENODEV;
++}
++
++
++static int hi259_stream_on(struct hi259_sensor *s)
++{
++	int ret;
++
++	ret = hi259_write_table(s, hi259_init_regs, ARRAY_SIZE(hi259_init_regs));
++	if (ret)
++		return ret;
++	ret = hi259_write_table(s, hi259_preview_regs, ARRAY_SIZE(hi259_preview_regs));
++	if (ret)
++		return ret;
++
++	hi259_write_vts(s, s->cur_vts);
++	hi259_write_exposure(s, s->cur_exp);
++	hi259_write_gain(s, s->cur_gain);
++	hi259_w8(s, 0x03, 0x00);
++	hi259_w8(s, 0x01, 0x00);
++	msleep(10);
++	return 0;
++}
++
++static void hi259_stream_off(struct hi259_sensor *s)
++{
++	hi259_w8(s, 0x03, 0x00);
++	hi259_w8(s, 0x01, 0x01);
++	msleep(10);
++}
++
++static int hi259_s_stream(struct v4l2_subdev *sd, int enable)
++{
++	struct hi259_sensor *s = to_hi259(sd);
++	struct v4l2_subdev_state *state;
++	int ret = 0;
++
++	state = v4l2_subdev_lock_and_get_active_state(sd);
++
++	if (enable && !s->streaming) {
++		ret = pm_runtime_resume_and_get(s->dev);
++		if (ret < 0)
++			goto out;
++		ret = hi259_stream_on(s);
++		if (ret) {
++			dev_err(s->dev, "stream on failed: %d\n", ret);
++			pm_runtime_put_sync(s->dev);
++			goto out;
++		}
++		s->streaming = true;
++	} else if (!enable && s->streaming) {
++		hi259_stream_off(s);
++		s->streaming = false;
++		pm_runtime_put_sync(s->dev);
++	}
++
++out:
++	v4l2_subdev_unlock_state(state);
++	return ret;
++}
++
++static int hi259_runtime_resume(struct device *dev)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(to_i2c_client(dev));
++	struct hi259_sensor *s = to_hi259(sd);
++
++	return hi259_power_on(s);
++}
++
++static int hi259_runtime_suspend(struct device *dev)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(to_i2c_client(dev));
++	struct hi259_sensor *s = to_hi259(sd);
++
++	hi259_power_off(s);
++	return 0;
++}
++
++static int hi259_s_ctrl(struct v4l2_ctrl *ctrl)
++{
++	struct hi259_sensor *s = container_of(ctrl->handler, struct hi259_sensor, ctrl_handler);
++
++	/* s->mutex is already held by V4L2 ctrl framework (handler->lock). */
++	switch (ctrl->id) {
++	case V4L2_CID_EXPOSURE:
++		s->cur_exp = ctrl->val;
++		if (HI259_AUTO_EXTEND_VTS && s->cur_exp + HI259_MARGIN > (int)s->cur_vts) {
++			s->cur_vts = min_t(u32, s->cur_exp + HI259_MARGIN, HI259_VTS_MAX);
++			__v4l2_ctrl_s_ctrl(s->ctrl_vblank, s->cur_vts - s->cur_mode->height);
++		}
++		if (s->streaming) {
++			hi259_write_vts(s, s->cur_vts);
++			hi259_write_exposure(s, s->cur_exp);
++		}
++		break;
++	case V4L2_CID_ANALOGUE_GAIN:
++		s->cur_gain = ctrl->val;
++		if (s->streaming)
++			hi259_write_gain(s, s->cur_gain);
++		break;
++	case V4L2_CID_VBLANK:
++		s->cur_vts = s->cur_mode->height + ctrl->val;
++		__v4l2_ctrl_modify_range(s->ctrl_exposure, HI259_EXP_MIN,
++					 s->cur_vts - HI259_MARGIN, 1,
++					 clamp(s->cur_exp, HI259_EXP_MIN, (int)(s->cur_vts - HI259_MARGIN)));
++		s->cur_exp = s->ctrl_exposure->val;
++		if (s->streaming)
++			hi259_write_vts(s, s->cur_vts);
++		break;
++	default:
++		return -EINVAL;
++	}
++	return 0;
++}
++
++static int hi259_enum_mbus_code(struct v4l2_subdev *sd,
++			      struct v4l2_subdev_state *state,
++			      struct v4l2_subdev_mbus_code_enum *code)
++{
++	if (code->index)
++		return -EINVAL;
++	code->code = HI259_MBUS_CODE;
++	return 0;
++}
++
++static int hi259_enum_frame_size(struct v4l2_subdev *sd,
++			       struct v4l2_subdev_state *state,
++			       struct v4l2_subdev_frame_size_enum *fse)
++{
++	if (fse->index || fse->code != HI259_MBUS_CODE)
++		return -EINVAL;
++	fse->min_width = HI259_MODE_WIDTH;
++	fse->max_width = HI259_MODE_WIDTH;
++	fse->min_height = HI259_MODE_HEIGHT;
++	fse->max_height = HI259_MODE_HEIGHT;
++	return 0;
++}
++
++static int hi259_set_fmt(struct v4l2_subdev *sd, struct v4l2_subdev_state *state,
++		       struct v4l2_subdev_format *fmt)
++{
++	struct hi259_sensor *s = to_hi259(sd);
++	const struct hi259_mode *mode;
++	struct v4l2_mbus_framefmt *mf;
++
++	mode = v4l2_find_nearest_size(hi259_modes, ARRAY_SIZE(hi259_modes),
++				      width, height,
++				      fmt->format.width, fmt->format.height);
++	fmt->format.code = HI259_MBUS_CODE;
++	fmt->format.width = mode->width;
++	fmt->format.height = mode->height;
++	fmt->format.field = V4L2_FIELD_NONE;
++	fmt->format.colorspace = V4L2_COLORSPACE_SRGB;
++	fmt->format.xfer_func = V4L2_XFER_FUNC_DEFAULT;
++	fmt->format.ycbcr_enc = V4L2_YCBCR_ENC_DEFAULT;
++	fmt->format.quantization = V4L2_QUANTIZATION_DEFAULT;
++
++	mf = v4l2_subdev_state_get_format(state, 0);
++	*mf = fmt->format;
++
++	if (fmt->which == V4L2_SUBDEV_FORMAT_ACTIVE)
++		s->cur_mode = mode;
++	return 0;
++}
++
++static int hi259_init_state(struct v4l2_subdev *sd, struct v4l2_subdev_state *state)
++{
++	struct v4l2_mbus_framefmt *mf = v4l2_subdev_state_get_format(state, 0);
++
++	mf->code = HI259_MBUS_CODE;
++	mf->width = HI259_MODE_WIDTH;
++	mf->height = HI259_MODE_HEIGHT;
++	mf->field = V4L2_FIELD_NONE;
++	mf->colorspace = V4L2_COLORSPACE_SRGB;
++	mf->xfer_func = V4L2_XFER_FUNC_DEFAULT;
++	mf->ycbcr_enc = V4L2_YCBCR_ENC_DEFAULT;
++	mf->quantization = V4L2_QUANTIZATION_DEFAULT;
++	return 0;
++}
++
++static const struct v4l2_ctrl_ops hi259_ctrl_ops = {
++	.s_ctrl = hi259_s_ctrl,
++};
++
++static const struct v4l2_subdev_video_ops hi259_video_ops = {
++	.s_stream = hi259_s_stream,
++};
++
++static const struct v4l2_subdev_pad_ops hi259_pad_ops = {
++	.enum_mbus_code = hi259_enum_mbus_code,
++	.enum_frame_size = hi259_enum_frame_size,
++	.get_fmt = v4l2_subdev_get_fmt,
++	.set_fmt = hi259_set_fmt,
++};
++
++static const struct v4l2_subdev_ops hi259_subdev_ops = {
++	.video = &hi259_video_ops,
++	.pad = &hi259_pad_ops,
++};
++
++static const struct v4l2_subdev_internal_ops hi259_internal_ops = {
++	.init_state = hi259_init_state,
++};
++
++static const struct media_entity_operations hi259_entity_ops = {
++	.link_validate = v4l2_subdev_link_validate,
++};
++
++static int hi259_init_controls(struct hi259_sensor *s)
++{
++	static const s64 link_freq_menu[] = { HI259_LINK_FREQ };
++	struct v4l2_ctrl_handler *hdl = &s->ctrl_handler;
++	struct v4l2_ctrl *ctrl;
++	s64 hblank = (s64)1800 - (s64)s->cur_mode->width;
++
++	v4l2_ctrl_handler_init(hdl, 7);
++	hdl->lock = &s->mutex;
++
++	ctrl = v4l2_ctrl_new_int_menu(hdl, NULL, V4L2_CID_LINK_FREQ, 0, 0, link_freq_menu);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	ctrl = v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_PIXEL_RATE, 0, HI259_PIXEL_RATE, 1, HI259_PIXEL_RATE);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	ctrl = v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_HBLANK, hblank, hblank, 1, hblank);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	s->ctrl_vblank = v4l2_ctrl_new_std(hdl, &hi259_ctrl_ops, V4L2_CID_VBLANK,
++					   HI259_VBLANK_MIN, HI259_VBLANK_MAX, HI259_VBLANK_STEP, HI259_VBLANK_MIN);
++	if (s->ctrl_vblank && !HI259_AUTO_EXTEND_VTS)
++		s->ctrl_vblank->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	s->ctrl_exposure = v4l2_ctrl_new_std(hdl, &hi259_ctrl_ops, V4L2_CID_EXPOSURE,
++					     HI259_EXP_MIN, s->cur_mode->vts_def - HI259_MARGIN,
++					     1, HI259_EXP_DEF);
++
++	v4l2_ctrl_new_std(hdl, &hi259_ctrl_ops, V4L2_CID_ANALOGUE_GAIN,
++			  HI259_GAIN_MIN, HI259_GAIN_MAX, HI259_GAIN_STEP, HI259_GAIN_DEF);
++
++	if (hdl->error) {
++		int ret = hdl->error;
++
++		v4l2_ctrl_handler_free(hdl);
++		return ret;
++	}
++
++	s->subdev.ctrl_handler = hdl;
++	return 0;
++}
++
++static int hi259_parse_fwnode(struct hi259_sensor *s)
++{
++	struct fwnode_handle *ep;
++	struct v4l2_fwnode_endpoint ep_cfg = {
++		.bus_type = V4L2_MBUS_CSI2_DPHY,
++	};
++	int ret;
++
++	ep = fwnode_graph_get_endpoint_by_id(dev_fwnode(s->dev), 0, 0,
++					     FWNODE_GRAPH_ENDPOINT_NEXT);
++	if (!ep)
++		return dev_err_probe(s->dev, -EINVAL, "missing port endpoint\n");
++
++	ret = v4l2_fwnode_endpoint_parse(ep, &ep_cfg);
++	if (ret) {
++		dev_err(s->dev, "failed to parse endpoint: %d\n", ret);
++		goto out;
++	}
++	if (ep_cfg.bus_type != V4L2_MBUS_CSI2_DPHY) {
++		dev_err(s->dev, "unsupported bus type %u\n", ep_cfg.bus_type);
++		ret = -EINVAL;
++		goto out;
++	}
++	if (ep_cfg.bus.mipi_csi2.num_data_lanes != HI259_LANES) {
++		dev_err(s->dev, "data-lanes count %u != expected %u\n",
++			ep_cfg.bus.mipi_csi2.num_data_lanes, HI259_LANES);
++		ret = -EINVAL;
++		goto out;
++	}
++
++out:
++	fwnode_handle_put(ep);
++	return ret;
++}
++
++static int hi259_probe(struct i2c_client *client)
++{
++	struct device *dev = &client->dev;
++	struct hi259_sensor *s;
++	int ret;
++
++	s = devm_kzalloc(dev, sizeof(*s), GFP_KERNEL);
++	if (!s)
++		return -ENOMEM;
++	s->dev = dev;
++	s->client = client;
++	s->cur_mode = &hi259_modes[0];
++	s->cur_vts = s->cur_mode->vts_def;
++	s->cur_exp = HI259_EXP_DEF;
++	s->cur_gain = HI259_GAIN_DEF;
++	s->dgain_ratio = 256;
++
++	ret = hi259_parse_fwnode(s);
++	if (ret)
++		return ret;
++
++	s->mclk = devm_clk_get(dev, "mclk");
++	if (IS_ERR(s->mclk))
++		return dev_err_probe(dev, PTR_ERR(s->mclk), "failed to get mclk\n");
++
++	s->avdd = devm_regulator_get(dev, "avdd");
++	if (IS_ERR(s->avdd))
++		return dev_err_probe(dev, PTR_ERR(s->avdd), "failed to get avdd\n");
++	s->dovdd = devm_regulator_get(dev, "dovdd");
++	if (IS_ERR(s->dovdd))
++		return dev_err_probe(dev, PTR_ERR(s->dovdd), "failed to get dovdd\n");
++	s->rst = devm_gpiod_get(dev, "reset", GPIOD_OUT_LOW);
++	if (IS_ERR(s->rst))
++		return dev_err_probe(dev, PTR_ERR(s->rst), "failed to get reset-gpios\n");
++
++	s->pinctrl = devm_pinctrl_get(dev);
++	if (IS_ERR(s->pinctrl))
++		s->pinctrl = NULL;
++	if (s->pinctrl) {
++		struct pinctrl_state *st;
++
++		st = pinctrl_lookup_state(s->pinctrl, "mclk-on");
++		s->pins_mclk_on = IS_ERR(st) ? NULL : st;
++		st = pinctrl_lookup_state(s->pinctrl, "mclk-off");
++		s->pins_mclk_off = IS_ERR(st) ? NULL : st;
++	}
++
++	v4l2_i2c_subdev_init(&s->subdev, client, &hi259_subdev_ops);
++	s->subdev.dev = dev;
++	s->subdev.internal_ops = &hi259_internal_ops;
++	s->subdev.flags |= V4L2_SUBDEV_FL_HAS_DEVNODE;
++	s->subdev.entity.ops = &hi259_entity_ops;
++	s->subdev.entity.function = MEDIA_ENT_F_CAM_SENSOR;
++	s->pad.flags = MEDIA_PAD_FL_SOURCE;
++
++	mutex_init(&s->mutex);
++
++	ret = hi259_init_controls(s);
++	if (ret)
++		goto err_mutex;
++
++	ret = media_entity_pads_init(&s->subdev.entity, 1, &s->pad);
++	if (ret)
++		goto err_ctrl;
++
++	s->subdev.state_lock = &s->mutex;
++	ret = v4l2_subdev_init_finalize(&s->subdev);
++	if (ret)
++		goto err_entity;
++
++	ret = hi259_power_on(s);
++	if (ret)
++		goto err_finalize;
++	usleep_range(2000, 3000);
++	ret = hi259_check_id(s);
++	hi259_power_off(s);
++	if (ret) {
++		dev_info(dev, "HI259 ID check failed with HI259_I seq (%d), retrying HI259_III power seq\n", ret);
++		s->use_iii_seq = true;
++		ret = hi259_power_on(s);
++		if (!ret) {
++			usleep_range(2000, 3000);
++			ret = hi259_check_id(s);
++			hi259_power_off(s);
++		}
++	}
++	if (ret) {
++		dev_info(dev, "HI259 ID check failed at 0x%02x\n", client->addr);
++		ret = -ENODEV;
++		goto err_finalize;
++	}
++
++	pm_runtime_enable(dev);
++	pm_runtime_set_suspended(dev);
++
++	ret = v4l2_async_register_subdev_sensor(&s->subdev);
++	if (ret)
++		goto err_pm;
++
++	dev_info(dev, "registered hi259 V4L2 subdev\n");
++	return 0;
++
++err_pm:
++	pm_runtime_disable(dev);
++err_finalize:
++	v4l2_subdev_cleanup(&s->subdev);
++err_entity:
++	media_entity_cleanup(&s->subdev.entity);
++err_ctrl:
++	v4l2_ctrl_handler_free(&s->ctrl_handler);
++err_mutex:
++	mutex_destroy(&s->mutex);
++	return ret;
++}
++
++static void hi259_remove(struct i2c_client *client)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(client);
++	struct hi259_sensor *s = to_hi259(sd);
++
++	v4l2_async_unregister_subdev(&s->subdev);
++	v4l2_subdev_cleanup(&s->subdev);
++	media_entity_cleanup(&s->subdev.entity);
++	v4l2_ctrl_handler_free(&s->ctrl_handler);
++	mutex_destroy(&s->mutex);
++
++	pm_runtime_disable(&client->dev);
++	if (s->powered)
++		hi259_power_off(s);
++	pm_runtime_set_suspended(&client->dev);
++}
++
++static const struct of_device_id hi259_of_match[] = {
++	{ .compatible = "hynix,hi259" },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(of, hi259_of_match);
++
++static const struct i2c_device_id hi259_id_table[] = {
++	{ "hi259", 0 },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(i2c, hi259_id_table);
++
++static const struct dev_pm_ops hi259_pm_ops = {
++	SET_RUNTIME_PM_OPS(hi259_runtime_suspend, hi259_runtime_resume, NULL)
++};
++
++static struct i2c_driver hi259_i2c_driver = {
++	.driver = {
++		.name = "hi259",
++		.pm = &hi259_pm_ops,
++		.of_match_table = hi259_of_match,
++	},
++	.probe = hi259_probe,
++	.remove = hi259_remove,
++	.id_table = hi259_id_table,
++};
++
++module_i2c_driver(hi259_i2c_driver);
++
++MODULE_DESCRIPTION("Hynix HI259 RAW10 macro sensor (Redmi 9A macro)");
++MODULE_LICENSE("GPL");
+diff --git a/drivers/media/i2c/ov02b.c b/drivers/media/i2c/ov02b.c
+new file mode 100644
+index 000000000..896f0b65b
+--- /dev/null
++++ b/drivers/media/i2c/ov02b.c
+@@ -0,0 +1,854 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * OmniVision OV02B depth sensor (Redmi 9A depth)
++ * Ported from stock 4.19 driver: ov_ov02b_i/ov_ov02b_i_Sensor.c
++ *
++ * Extraction notes:
++ * Page select register 0xfd (page 3 0xc2=1 stream on, =0 stream off; group refresh 0xfe=0x02).
++ * Probe writes 0xfd=0x00 to select page 0 before reading ID 0x02/0x03 = 0x002b (like stock).
++ * RAW_MONO uses MEDIA_BUS_FMT_SBGGR10_1X10 because seninf/camsv only accept Bayer/YUV codes.
++ * Stock linelength=448 is invalid for 1600px width; HBLANK fixed read-only. VBLANK min = VTS-height.
++ *
++ * DT supplies: "avdd", "dovdd"
++ * DT clock: clock-names = "mclk" (24 MHz)
++ * DT reset-gpios: MUST use flag 0 (GPIO_ACTIVE_HIGH) — driver sets physical levels
++ * directly to match stock Vol_Low/Vol_High and powers off with physical low.
++ */
++
++#include <linux/clk.h>
++#include <linux/delay.h>
++#include <linux/err.h>
++#include <linux/gpio/consumer.h>
++#include <linux/i2c.h>
++#include <linux/module.h>
++#include <linux/mutex.h>
++#include <linux/pinctrl/consumer.h>
++#include <linux/pm_runtime.h>
++#include <linux/regulator/consumer.h>
++#include <media/media-entity.h>
++#include <media/v4l2-async.h>
++#include <media/v4l2-common.h>
++#include <media/v4l2-ctrls.h>
++#include <media/v4l2-fwnode.h>
++#include <media/v4l2-subdev.h>
++
++#define OV02B_MBUS_CODE		MEDIA_BUS_FMT_SBGGR10_1X10
++#define OV02B_LANES		1
++#define OV02B_LINK_FREQ		165000000ULL
++#define OV02B_PIXEL_RATE		33000000ULL
++#define OV02B_CHIP_ID		0x002b
++#define OV02B_MARGIN		7
++#define OV02B_MODE_WIDTH		1600
++#define OV02B_MODE_HEIGHT		1200
++#define OV02B_VTS_MAX		32767
++#define OV02B_EXP_MIN		4
++#define OV02B_EXP_DEF		610
++#define OV02B_VBLANK_MIN		21
++#define OV02B_VBLANK_MAX		31567
++#define OV02B_GAIN_MIN		64
++#define OV02B_GAIN_MAX		960
++#define OV02B_GAIN_STEP		4
++#define OV02B_GAIN_DEF		64
++#define OV02B_VBLANK_STEP		2
++#define OV02B_AUTO_EXTEND_VTS	1
++
++struct ov02b_mode {
++	u32 width;
++	u32 height;
++	u32 hts_def;
++	u32 vts_def;
++	u64 pixel_rate;
++	u64 link_freq;
++};
++
++static const struct ov02b_mode ov02b_modes[] = {
++	{
++		.width = OV02B_MODE_WIDTH,
++		.height = OV02B_MODE_HEIGHT,
++		.hts_def = 1220,
++		.vts_def = 1221,
++		.pixel_rate = OV02B_PIXEL_RATE,
++		.link_freq = OV02B_LINK_FREQ,
++	},
++};
++
++struct reg8 {
++	u8 reg;
++	u8 val;
++};
++
++static const struct reg8 ov02b_init_regs[] = {
++	{ 0xfc, 0x01 }, { 0xfd, 0x00 }, { 0xfd, 0x00 }, { 0x24, 0x02 }, { 0x25, 0x06 }, { 0x29, 0x03 }, { 0x2a, 0x34 }, { 0x1e, 0x17 },
++	{ 0x33, 0x07 }, { 0x35, 0x07 }, { 0x4a, 0x0c }, { 0x3a, 0x05 }, { 0x3b, 0x02 }, { 0x3e, 0x00 }, { 0x46, 0x01 }, { 0x6d, 0x03 },
++	{ 0xfd, 0x01 }, { 0x0e, 0x02 }, { 0x0f, 0x1a }, { 0x18, 0x00 }, { 0x22, 0xff }, { 0x23, 0x02 }, { 0x17, 0x2c }, { 0x19, 0x20 },
++	{ 0x1b, 0x06 }, { 0x1c, 0x04 }, { 0x20, 0x03 }, { 0x30, 0x01 }, { 0x33, 0x01 }, { 0x31, 0x0a }, { 0x32, 0x09 }, { 0x38, 0x01 },
++	{ 0x39, 0x01 }, { 0x3a, 0x01 }, { 0x3b, 0x01 }, { 0x4f, 0x04 }, { 0x4e, 0x05 }, { 0x50, 0x01 }, { 0x35, 0x0c }, { 0x45, 0x2a },
++	{ 0x46, 0x2a }, { 0x47, 0x2a }, { 0x48, 0x2a }, { 0x4a, 0x2c }, { 0x4b, 0x2c }, { 0x4c, 0x2c }, { 0x4d, 0x2c }, { 0x56, 0x3a },
++	{ 0x57, 0x0a }, { 0x58, 0x24 }, { 0x59, 0x20 }, { 0x5a, 0x0a }, { 0x5b, 0xff }, { 0x37, 0x0a }, { 0x42, 0x0e }, { 0x68, 0x90 },
++	{ 0x69, 0xcd }, { 0x6a, 0x8f }, { 0x7c, 0x0a }, { 0x7d, 0x0a }, { 0x7e, 0x0a }, { 0x7f, 0x08 }, { 0x83, 0x14 }, { 0x84, 0x14 },
++	{ 0x86, 0x14 }, { 0x87, 0x07 }, { 0x88, 0x0f }, { 0x94, 0x02 }, { 0x98, 0xd1 }, { 0xfe, 0x02 }, { 0xfd, 0x03 }, { 0x97, 0x6c },
++	{ 0x98, 0x60 }, { 0x99, 0x60 }, { 0x9a, 0x6c }, { 0xa1, 0x40 }, { 0xaf, 0x04 }, { 0xb1, 0x40 }, { 0xae, 0x0d }, { 0x88, 0x5b },
++	{ 0x89, 0x7c }, { 0xb4, 0x05 }, { 0x8c, 0x40 }, { 0x8e, 0x40 }, { 0x90, 0x40 }, { 0x92, 0x40 }, { 0x9b, 0x46 }, { 0xac, 0x40 },
++	{ 0xfd, 0x00 }, { 0x5a, 0x15 }, { 0x74, 0x01 }, { 0xfd, 0x00 }, { 0x50, 0x40 }, { 0x52, 0xb0 }, { 0xfd, 0x01 }, { 0x03, 0x70 },
++	{ 0x05, 0x10 }, { 0x07, 0x20 }, { 0x09, 0xb0 }, { 0xfd, 0x03 }, { 0xfb, 0x01 },
++};
++
++static const struct reg8 ov02b_preview_regs[] = {
++	{ 0xfc, 0x01 }, { 0xfd, 0x00 }, { 0xfd, 0x00 }, { 0x24, 0x02 }, { 0x25, 0x06 }, { 0x29, 0x03 }, { 0x2a, 0x34 }, { 0x1e, 0x17 },
++	{ 0x33, 0x07 }, { 0x35, 0x07 }, { 0x4a, 0x0c }, { 0x3a, 0x05 }, { 0x3b, 0x02 }, { 0x3e, 0x00 }, { 0x46, 0x01 }, { 0x6d, 0x03 },
++	{ 0xfd, 0x01 }, { 0x0e, 0x02 }, { 0x0f, 0x1a }, { 0x18, 0x00 }, { 0x22, 0xff }, { 0x23, 0x02 }, { 0x17, 0x2c }, { 0x19, 0x20 },
++	{ 0x1b, 0x06 }, { 0x1c, 0x04 }, { 0x20, 0x03 }, { 0x30, 0x01 }, { 0x33, 0x01 }, { 0x31, 0x0a }, { 0x32, 0x09 }, { 0x38, 0x01 },
++	{ 0x39, 0x01 }, { 0x3a, 0x01 }, { 0x3b, 0x01 }, { 0x4f, 0x04 }, { 0x4e, 0x05 }, { 0x50, 0x01 }, { 0x35, 0x0c }, { 0x45, 0x2a },
++	{ 0x46, 0x2a }, { 0x47, 0x2a }, { 0x48, 0x2a }, { 0x4a, 0x2c }, { 0x4b, 0x2c }, { 0x4c, 0x2c }, { 0x4d, 0x2c }, { 0x56, 0x3a },
++	{ 0x57, 0x0a }, { 0x58, 0x24 }, { 0x59, 0x20 }, { 0x5a, 0x0a }, { 0x5b, 0xff }, { 0x37, 0x0a }, { 0x42, 0x0e }, { 0x68, 0x90 },
++	{ 0x69, 0xcd }, { 0x6a, 0x8f }, { 0x7c, 0x0a }, { 0x7d, 0x0a }, { 0x7e, 0x0a }, { 0x7f, 0x08 }, { 0x83, 0x14 }, { 0x84, 0x14 },
++	{ 0x86, 0x14 }, { 0x87, 0x07 }, { 0x88, 0x0f }, { 0x94, 0x02 }, { 0x98, 0xd1 }, { 0x14, 0x00 }, { 0x15, 0x01 }, { 0xfe, 0x02 },
++	{ 0xfd, 0x03 }, { 0x97, 0x6c }, { 0x98, 0x60 }, { 0x99, 0x60 }, { 0x9a, 0x6c }, { 0xa1, 0x40 }, { 0xaf, 0x04 }, { 0xb1, 0x40 },
++	{ 0xae, 0x0d }, { 0x88, 0x5b }, { 0x89, 0x7c }, { 0xb4, 0x05 }, { 0x8c, 0x40 }, { 0x8e, 0x40 }, { 0x90, 0x40 }, { 0x92, 0x40 },
++	{ 0x9b, 0x46 }, { 0xac, 0x40 }, { 0xfd, 0x00 }, { 0x5a, 0x15 }, { 0x74, 0x01 }, { 0xfd, 0x00 }, { 0x50, 0x40 }, { 0x52, 0xb0 },
++	{ 0xfd, 0x01 }, { 0x03, 0x70 }, { 0x05, 0x10 }, { 0x07, 0x20 }, { 0x09, 0xb0 }, { 0xfd, 0x03 }, { 0xc2, 0x01 }, { 0xfb, 0x01 },
++};
++
++
++
++enum ov02b_pw_pin {
++	PIN_DOVDD = 0,
++	PIN_DVDD,
++	PIN_AVDD,
++	PIN_MCLK,
++	PIN_RST,
++};
++
++struct ov02b_pw_step {
++	u8 pin;
++	bool high;
++	u32 uv;
++	u16 delay_ms;
++};
++
++static const struct ov02b_pw_step ov02b_power_seq[] = {
++	{ PIN_RST, 0, 0, 5 },
++	{ PIN_DOVDD, 0, 1800000, 1 },
++	{ PIN_AVDD, 0, 2800000, 1 },
++	{ PIN_MCLK, 0, 0, 5 },
++	{ PIN_RST, 1, 0, 2 },
++};
++
++struct ov02b_sensor {
++	struct device *dev;
++	struct i2c_client *client;
++	struct v4l2_subdev subdev;
++	struct media_pad pad;
++	struct v4l2_ctrl_handler ctrl_handler;
++	struct mutex mutex;
++
++	struct clk *mclk;
++	bool mclk_on;
++	struct regulator *avdd;
++	bool avdd_on;
++	struct regulator *dovdd;
++	bool dovdd_on;
++	struct gpio_desc *rst;
++	struct pinctrl *pinctrl;
++	struct pinctrl_state *pins_mclk_on;
++	struct pinctrl_state *pins_mclk_off;
++
++	bool powered;
++	bool streaming;
++	const struct ov02b_mode *cur_mode;
++	u32 cur_vts;
++	int cur_exp;
++	int cur_gain;
++	u32 dgain_ratio;
++
++	struct v4l2_ctrl *ctrl_exposure;
++	struct v4l2_ctrl *ctrl_vblank;
++};
++
++static inline struct ov02b_sensor *to_ov02b(struct v4l2_subdev *sd)
++{
++	return container_of(sd, struct ov02b_sensor, subdev);
++}
++
++static void ov02b_write_vts(struct ov02b_sensor *s, u32 vts);
++static void ov02b_write_exposure(struct ov02b_sensor *s, int shutter);
++static void ov02b_write_gain(struct ov02b_sensor *s, int gain);
++
++static int ov02b_enable_rail(struct ov02b_sensor *s, struct regulator *r, bool *flag, u32 uv)
++{
++	int ret;
++
++	if (!r || IS_ERR(r))
++		return -ENODEV;
++	if (*flag)
++		return 0;
++
++	ret = regulator_set_voltage(r, uv, uv);
++	if (ret) {
++		dev_err(s->dev, "set voltage %u failed: %d\n", uv, ret);
++		return ret;
++	}
++	ret = regulator_enable(r);
++	if (ret) {
++		dev_err(s->dev, "regulator enable failed: %d\n", ret);
++		return ret;
++	}
++	*flag = true;
++	return 0;
++}
++
++static void ov02b_disable_rail(struct ov02b_sensor *s, struct regulator *r, bool *flag)
++{
++	if (*flag && r && !IS_ERR(r)) {
++		regulator_disable(r);
++		*flag = false;
++	}
++}
++
++static int ov02b_mclk_enable(struct ov02b_sensor *s)
++{
++	int ret;
++
++	if (s->mclk_on)
++		return 0;
++	ret = clk_set_rate(s->mclk, 24000000);
++	if (ret)
++		return ret;
++	if (s->pins_mclk_on)
++		pinctrl_select_state(s->pinctrl, s->pins_mclk_on);
++	ret = clk_prepare_enable(s->mclk);
++	if (ret)
++		return ret;
++	s->mclk_on = true;
++	return 0;
++}
++
++static void ov02b_mclk_disable(struct ov02b_sensor *s)
++{
++	if (!s->mclk_on)
++		return;
++	if (s->pins_mclk_off)
++		pinctrl_select_state(s->pinctrl, s->pins_mclk_off);
++	clk_disable_unprepare(s->mclk);
++	s->mclk_on = false;
++}
++
++static void ov02b_step_delay(u16 ms)
++{
++	if (ms)
++		usleep_range((u32)ms * 1000, (u32)ms * 1000 + 200);
++}
++
++static void ov02b_power_off(struct ov02b_sensor *s);
++
++static int ov02b_power_on(struct ov02b_sensor *s)
++{
++	int i, ret;
++
++	if (s->powered)
++		return 0;
++
++	for (i = 0; i < ARRAY_SIZE(ov02b_power_seq); i++) {
++		const struct ov02b_pw_step *st = &ov02b_power_seq[i];
++
++		ret = 0;
++		switch (st->pin) {
++		case PIN_DOVDD:
++			ret = ov02b_enable_rail(s, s->dovdd, &s->dovdd_on, st->uv);
++			break;
++		case PIN_AVDD:
++			ret = ov02b_enable_rail(s, s->avdd, &s->avdd_on, st->uv);
++			break;
++		case PIN_MCLK:
++			ret = ov02b_mclk_enable(s);
++			break;
++		case PIN_RST:
++			ret = gpiod_set_value_cansleep(s->rst, st->high ? 1 : 0);
++			break;
++		}
++		if (ret) {
++			dev_err(s->dev, "power_on step %d failed: %d\n", i, ret);
++			ov02b_power_off(s);
++			return ret;
++		}
++		ov02b_step_delay(st->delay_ms);
++	}
++	ov02b_step_delay(5);
++	s->powered = true;
++	return 0;
++}
++
++static void ov02b_power_off(struct ov02b_sensor *s)
++{
++	int i;
++
++	for (i = ARRAY_SIZE(ov02b_power_seq) - 1; i >= 0; i--) {
++		const struct ov02b_pw_step *st = &ov02b_power_seq[i];
++
++		ov02b_step_delay(st->delay_ms);
++		switch (st->pin) {
++		case PIN_DOVDD:
++			ov02b_disable_rail(s, s->dovdd, &s->dovdd_on);
++			break;
++		case PIN_AVDD:
++			ov02b_disable_rail(s, s->avdd, &s->avdd_on);
++			break;
++		case PIN_MCLK:
++			ov02b_mclk_disable(s);
++			break;
++		case PIN_RST:
++			gpiod_set_value_cansleep(s->rst, 0);
++			break;
++		}
++	}
++
++	gpiod_set_value_cansleep(s->rst, 0);
++	ov02b_mclk_disable(s);
++	ov02b_disable_rail(s, s->dovdd, &s->dovdd_on);
++	ov02b_disable_rail(s, s->avdd, &s->avdd_on);
++	s->powered = false;
++	s->streaming = false;
++}
++
++
++static int ov02b_w8(struct ov02b_sensor *s, u8 reg, u8 val)
++{
++	u8 buf[2] = { reg, val };
++	struct i2c_msg msg = {
++		.addr = s->client->addr,
++		.flags = 0,
++		.len = 2,
++		.buf = buf,
++	};
++	int ret = i2c_transfer(s->client->adapter, &msg, 1);
++
++	return ret == 1 ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int ov02b_r8(struct ov02b_sensor *s, u8 reg, u8 *val)
++{
++	u8 ptr = reg;
++	struct i2c_msg msgs[2] = {
++		{ .addr = s->client->addr, .flags = 0, .len = 1, .buf = &ptr },
++		{ .addr = s->client->addr, .flags = I2C_M_RD, .len = 1, .buf = val },
++	};
++	int ret = i2c_transfer(s->client->adapter, msgs, 2);
++
++	return ret == 2 ? 0 : (ret < 0 ? ret : -EIO);
++}
++
++static int ov02b_write_table(struct ov02b_sensor *s, const struct reg8 *tbl, u32 n)
++{
++	u32 i;
++	int ret;
++
++	for (i = 0; i < n; i++) {
++		ret = ov02b_w8(s, tbl[i].reg, tbl[i].val);
++		if (ret) {
++			dev_err(s->dev, "I2C write reg 0x%02x failed at idx %u: %d\n",
++				tbl[i].reg, i, ret);
++			return ret;
++		}
++	}
++	return 0;
++}
++
++
++static void ov02b_write_vts(struct ov02b_sensor *s, u32 vts)
++{
++	vts = clamp_t(u32, vts, s->cur_mode->vts_def, 32767) & ~1U;
++	if (vts < 0x4c4)
++		vts = 0x4c4;
++	s->cur_vts = vts;
++	ov02b_w8(s, 0xfd, 0x01);
++	ov02b_w8(s, 0x14, ((vts - 0x4c4) >> 8) & 0xff);
++	ov02b_w8(s, 0x15, (vts - 0x4c4) & 0xff);
++	ov02b_w8(s, 0xfe, 0x02);
++}
++
++static void ov02b_write_exposure(struct ov02b_sensor *s, int shutter)
++{
++	shutter = clamp(shutter, 4, (int)(s->cur_vts - 7));
++	shutter &= ~1;
++	if (shutter < 4)
++		shutter = 4;
++	ov02b_w8(s, 0xfd, 0x01);
++	ov02b_w8(s, 0x0e, (shutter >> 8) & 0xff);
++	ov02b_w8(s, 0x0f, shutter & 0xff);
++	ov02b_w8(s, 0xfe, 0x02);
++}
++
++static void ov02b_write_gain(struct ov02b_sensor *s, int gain)
++{
++	u8 ireg;
++
++	gain = clamp(gain, 64, 960);
++	ireg = (u8)((0x10 * gain) / 64);
++	if (ireg < 0x10)
++		ireg = 0x10;
++	else if (ireg > 0xf8)
++		ireg = 0xf8;
++	ov02b_w8(s, 0xfd, 0x01);
++	ov02b_w8(s, 0x22, ireg);
++	ov02b_w8(s, 0xfe, 0x02);
++}
++
++
++static int ov02b_check_id(struct ov02b_sensor *s)
++{
++	u8 b0 = 0, b1 = 0;
++	u16 id = 0;
++	int ret;
++
++	ret = ov02b_w8(s, 0xfd, 0x00);
++	if (ret)
++		return ret;
++	ret = ov02b_r8(s, 0x02, &b0);
++	if (ret)
++		return ret;
++	ret = ov02b_r8(s, 0x03, &b1);
++	if (ret)
++		return ret;
++	id = ((u16)b0 << 8) | b1;
++	dev_info(s->dev, "OV02B raw chip id = 0x%04x (client 0x%02x)\n", id, s->client->addr);
++	return id == 0x002b ? 0 : -ENODEV;
++}
++
++
++static int ov02b_stream_on(struct ov02b_sensor *s)
++{
++	int ret;
++
++	ret = ov02b_write_table(s, ov02b_init_regs, ARRAY_SIZE(ov02b_init_regs));
++	if (ret)
++		return ret;
++	ret = ov02b_write_table(s, ov02b_preview_regs, ARRAY_SIZE(ov02b_preview_regs));
++	if (ret)
++		return ret;
++
++	ov02b_write_vts(s, s->cur_vts);
++	ov02b_write_exposure(s, s->cur_exp);
++	ov02b_write_gain(s, s->cur_gain);
++	ov02b_w8(s, 0xfd, 0x03);
++	ov02b_w8(s, 0xc2, 0x01);
++	msleep(10);
++	return 0;
++}
++
++static void ov02b_stream_off(struct ov02b_sensor *s)
++{
++	ov02b_w8(s, 0xfd, 0x03);
++	ov02b_w8(s, 0xc2, 0x00);
++	msleep(10);
++}
++
++static int ov02b_s_stream(struct v4l2_subdev *sd, int enable)
++{
++	struct ov02b_sensor *s = to_ov02b(sd);
++	struct v4l2_subdev_state *state;
++	int ret = 0;
++
++	state = v4l2_subdev_lock_and_get_active_state(sd);
++
++	if (enable && !s->streaming) {
++		ret = pm_runtime_resume_and_get(s->dev);
++		if (ret < 0)
++			goto out;
++		ret = ov02b_stream_on(s);
++		if (ret) {
++			dev_err(s->dev, "stream on failed: %d\n", ret);
++			pm_runtime_put_sync(s->dev);
++			goto out;
++		}
++		s->streaming = true;
++	} else if (!enable && s->streaming) {
++		ov02b_stream_off(s);
++		s->streaming = false;
++		pm_runtime_put_sync(s->dev);
++	}
++
++out:
++	v4l2_subdev_unlock_state(state);
++	return ret;
++}
++
++static int ov02b_runtime_resume(struct device *dev)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(to_i2c_client(dev));
++	struct ov02b_sensor *s = to_ov02b(sd);
++
++	return ov02b_power_on(s);
++}
++
++static int ov02b_runtime_suspend(struct device *dev)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(to_i2c_client(dev));
++	struct ov02b_sensor *s = to_ov02b(sd);
++
++	ov02b_power_off(s);
++	return 0;
++}
++
++static int ov02b_s_ctrl(struct v4l2_ctrl *ctrl)
++{
++	struct ov02b_sensor *s = container_of(ctrl->handler, struct ov02b_sensor, ctrl_handler);
++
++	/* s->mutex is already held by V4L2 ctrl framework (handler->lock). */
++	switch (ctrl->id) {
++	case V4L2_CID_EXPOSURE:
++		s->cur_exp = ctrl->val;
++		if (OV02B_AUTO_EXTEND_VTS && s->cur_exp + OV02B_MARGIN > (int)s->cur_vts) {
++			s->cur_vts = min_t(u32, s->cur_exp + OV02B_MARGIN, OV02B_VTS_MAX);
++			__v4l2_ctrl_s_ctrl(s->ctrl_vblank, s->cur_vts - s->cur_mode->height);
++		}
++		if (s->streaming) {
++			ov02b_write_vts(s, s->cur_vts);
++			ov02b_write_exposure(s, s->cur_exp);
++		}
++		break;
++	case V4L2_CID_ANALOGUE_GAIN:
++		s->cur_gain = ctrl->val;
++		if (s->streaming)
++			ov02b_write_gain(s, s->cur_gain);
++		break;
++	case V4L2_CID_VBLANK:
++		s->cur_vts = s->cur_mode->height + ctrl->val;
++		__v4l2_ctrl_modify_range(s->ctrl_exposure, OV02B_EXP_MIN,
++					 s->cur_vts - OV02B_MARGIN, 1,
++					 clamp(s->cur_exp, OV02B_EXP_MIN, (int)(s->cur_vts - OV02B_MARGIN)));
++		s->cur_exp = s->ctrl_exposure->val;
++		if (s->streaming)
++			ov02b_write_vts(s, s->cur_vts);
++		break;
++	default:
++		return -EINVAL;
++	}
++	return 0;
++}
++
++static int ov02b_enum_mbus_code(struct v4l2_subdev *sd,
++			      struct v4l2_subdev_state *state,
++			      struct v4l2_subdev_mbus_code_enum *code)
++{
++	if (code->index)
++		return -EINVAL;
++	code->code = OV02B_MBUS_CODE;
++	return 0;
++}
++
++static int ov02b_enum_frame_size(struct v4l2_subdev *sd,
++			       struct v4l2_subdev_state *state,
++			       struct v4l2_subdev_frame_size_enum *fse)
++{
++	if (fse->index || fse->code != OV02B_MBUS_CODE)
++		return -EINVAL;
++	fse->min_width = OV02B_MODE_WIDTH;
++	fse->max_width = OV02B_MODE_WIDTH;
++	fse->min_height = OV02B_MODE_HEIGHT;
++	fse->max_height = OV02B_MODE_HEIGHT;
++	return 0;
++}
++
++static int ov02b_set_fmt(struct v4l2_subdev *sd, struct v4l2_subdev_state *state,
++		       struct v4l2_subdev_format *fmt)
++{
++	struct ov02b_sensor *s = to_ov02b(sd);
++	const struct ov02b_mode *mode;
++	struct v4l2_mbus_framefmt *mf;
++
++	mode = v4l2_find_nearest_size(ov02b_modes, ARRAY_SIZE(ov02b_modes),
++				      width, height,
++				      fmt->format.width, fmt->format.height);
++	fmt->format.code = OV02B_MBUS_CODE;
++	fmt->format.width = mode->width;
++	fmt->format.height = mode->height;
++	fmt->format.field = V4L2_FIELD_NONE;
++	fmt->format.colorspace = V4L2_COLORSPACE_SRGB;
++	fmt->format.xfer_func = V4L2_XFER_FUNC_DEFAULT;
++	fmt->format.ycbcr_enc = V4L2_YCBCR_ENC_DEFAULT;
++	fmt->format.quantization = V4L2_QUANTIZATION_DEFAULT;
++
++	mf = v4l2_subdev_state_get_format(state, 0);
++	*mf = fmt->format;
++
++	if (fmt->which == V4L2_SUBDEV_FORMAT_ACTIVE)
++		s->cur_mode = mode;
++	return 0;
++}
++
++static int ov02b_init_state(struct v4l2_subdev *sd, struct v4l2_subdev_state *state)
++{
++	struct v4l2_mbus_framefmt *mf = v4l2_subdev_state_get_format(state, 0);
++
++	mf->code = OV02B_MBUS_CODE;
++	mf->width = OV02B_MODE_WIDTH;
++	mf->height = OV02B_MODE_HEIGHT;
++	mf->field = V4L2_FIELD_NONE;
++	mf->colorspace = V4L2_COLORSPACE_SRGB;
++	mf->xfer_func = V4L2_XFER_FUNC_DEFAULT;
++	mf->ycbcr_enc = V4L2_YCBCR_ENC_DEFAULT;
++	mf->quantization = V4L2_QUANTIZATION_DEFAULT;
++	return 0;
++}
++
++static const struct v4l2_ctrl_ops ov02b_ctrl_ops = {
++	.s_ctrl = ov02b_s_ctrl,
++};
++
++static const struct v4l2_subdev_video_ops ov02b_video_ops = {
++	.s_stream = ov02b_s_stream,
++};
++
++static const struct v4l2_subdev_pad_ops ov02b_pad_ops = {
++	.enum_mbus_code = ov02b_enum_mbus_code,
++	.enum_frame_size = ov02b_enum_frame_size,
++	.get_fmt = v4l2_subdev_get_fmt,
++	.set_fmt = ov02b_set_fmt,
++};
++
++static const struct v4l2_subdev_ops ov02b_subdev_ops = {
++	.video = &ov02b_video_ops,
++	.pad = &ov02b_pad_ops,
++};
++
++static const struct v4l2_subdev_internal_ops ov02b_internal_ops = {
++	.init_state = ov02b_init_state,
++};
++
++static const struct media_entity_operations ov02b_entity_ops = {
++	.link_validate = v4l2_subdev_link_validate,
++};
++
++static int ov02b_init_controls(struct ov02b_sensor *s)
++{
++	static const s64 link_freq_menu[] = { OV02B_LINK_FREQ };
++	struct v4l2_ctrl_handler *hdl = &s->ctrl_handler;
++	struct v4l2_ctrl *ctrl;
++	s64 hblank = (s64)1220 - (s64)s->cur_mode->width;
++
++	v4l2_ctrl_handler_init(hdl, 7);
++	hdl->lock = &s->mutex;
++
++	ctrl = v4l2_ctrl_new_int_menu(hdl, NULL, V4L2_CID_LINK_FREQ, 0, 0, link_freq_menu);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	ctrl = v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_PIXEL_RATE, 0, OV02B_PIXEL_RATE, 1, OV02B_PIXEL_RATE);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	ctrl = v4l2_ctrl_new_std(hdl, NULL, V4L2_CID_HBLANK, hblank, hblank, 1, hblank);
++	if (ctrl)
++		ctrl->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	s->ctrl_vblank = v4l2_ctrl_new_std(hdl, &ov02b_ctrl_ops, V4L2_CID_VBLANK,
++					   OV02B_VBLANK_MIN, OV02B_VBLANK_MAX, OV02B_VBLANK_STEP, OV02B_VBLANK_MIN);
++	if (s->ctrl_vblank && !OV02B_AUTO_EXTEND_VTS)
++		s->ctrl_vblank->flags |= V4L2_CTRL_FLAG_READ_ONLY;
++
++	s->ctrl_exposure = v4l2_ctrl_new_std(hdl, &ov02b_ctrl_ops, V4L2_CID_EXPOSURE,
++					     OV02B_EXP_MIN, s->cur_mode->vts_def - OV02B_MARGIN,
++					     1, OV02B_EXP_DEF);
++
++	v4l2_ctrl_new_std(hdl, &ov02b_ctrl_ops, V4L2_CID_ANALOGUE_GAIN,
++			  OV02B_GAIN_MIN, OV02B_GAIN_MAX, OV02B_GAIN_STEP, OV02B_GAIN_DEF);
++
++	if (hdl->error) {
++		int ret = hdl->error;
++
++		v4l2_ctrl_handler_free(hdl);
++		return ret;
++	}
++
++	s->subdev.ctrl_handler = hdl;
++	return 0;
++}
++
++static int ov02b_parse_fwnode(struct ov02b_sensor *s)
++{
++	struct fwnode_handle *ep;
++	struct v4l2_fwnode_endpoint ep_cfg = {
++		.bus_type = V4L2_MBUS_CSI2_DPHY,
++	};
++	int ret;
++
++	ep = fwnode_graph_get_endpoint_by_id(dev_fwnode(s->dev), 0, 0,
++					     FWNODE_GRAPH_ENDPOINT_NEXT);
++	if (!ep)
++		return dev_err_probe(s->dev, -EINVAL, "missing port endpoint\n");
++
++	ret = v4l2_fwnode_endpoint_parse(ep, &ep_cfg);
++	if (ret) {
++		dev_err(s->dev, "failed to parse endpoint: %d\n", ret);
++		goto out;
++	}
++	if (ep_cfg.bus_type != V4L2_MBUS_CSI2_DPHY) {
++		dev_err(s->dev, "unsupported bus type %u\n", ep_cfg.bus_type);
++		ret = -EINVAL;
++		goto out;
++	}
++	if (ep_cfg.bus.mipi_csi2.num_data_lanes != OV02B_LANES) {
++		dev_err(s->dev, "data-lanes count %u != expected %u\n",
++			ep_cfg.bus.mipi_csi2.num_data_lanes, OV02B_LANES);
++		ret = -EINVAL;
++		goto out;
++	}
++
++out:
++	fwnode_handle_put(ep);
++	return ret;
++}
++
++static int ov02b_probe(struct i2c_client *client)
++{
++	struct device *dev = &client->dev;
++	struct ov02b_sensor *s;
++	int ret;
++
++	s = devm_kzalloc(dev, sizeof(*s), GFP_KERNEL);
++	if (!s)
++		return -ENOMEM;
++	s->dev = dev;
++	s->client = client;
++	s->cur_mode = &ov02b_modes[0];
++	s->cur_vts = s->cur_mode->vts_def;
++	s->cur_exp = OV02B_EXP_DEF;
++	s->cur_gain = OV02B_GAIN_DEF;
++	s->dgain_ratio = 256;
++
++	ret = ov02b_parse_fwnode(s);
++	if (ret)
++		return ret;
++
++	s->mclk = devm_clk_get(dev, "mclk");
++	if (IS_ERR(s->mclk))
++		return dev_err_probe(dev, PTR_ERR(s->mclk), "failed to get mclk\n");
++
++	s->avdd = devm_regulator_get(dev, "avdd");
++	if (IS_ERR(s->avdd))
++		return dev_err_probe(dev, PTR_ERR(s->avdd), "failed to get avdd\n");
++	s->dovdd = devm_regulator_get(dev, "dovdd");
++	if (IS_ERR(s->dovdd))
++		return dev_err_probe(dev, PTR_ERR(s->dovdd), "failed to get dovdd\n");
++	s->rst = devm_gpiod_get(dev, "reset", GPIOD_OUT_LOW);
++	if (IS_ERR(s->rst))
++		return dev_err_probe(dev, PTR_ERR(s->rst), "failed to get reset-gpios\n");
++
++	s->pinctrl = devm_pinctrl_get(dev);
++	if (IS_ERR(s->pinctrl))
++		s->pinctrl = NULL;
++	if (s->pinctrl) {
++		struct pinctrl_state *st;
++
++		st = pinctrl_lookup_state(s->pinctrl, "mclk-on");
++		s->pins_mclk_on = IS_ERR(st) ? NULL : st;
++		st = pinctrl_lookup_state(s->pinctrl, "mclk-off");
++		s->pins_mclk_off = IS_ERR(st) ? NULL : st;
++	}
++
++	v4l2_i2c_subdev_init(&s->subdev, client, &ov02b_subdev_ops);
++	s->subdev.dev = dev;
++	s->subdev.internal_ops = &ov02b_internal_ops;
++	s->subdev.flags |= V4L2_SUBDEV_FL_HAS_DEVNODE;
++	s->subdev.entity.ops = &ov02b_entity_ops;
++	s->subdev.entity.function = MEDIA_ENT_F_CAM_SENSOR;
++	s->pad.flags = MEDIA_PAD_FL_SOURCE;
++
++	mutex_init(&s->mutex);
++
++	ret = ov02b_init_controls(s);
++	if (ret)
++		goto err_mutex;
++
++	ret = media_entity_pads_init(&s->subdev.entity, 1, &s->pad);
++	if (ret)
++		goto err_ctrl;
++
++	s->subdev.state_lock = &s->mutex;
++	ret = v4l2_subdev_init_finalize(&s->subdev);
++	if (ret)
++		goto err_entity;
++
++	ret = ov02b_power_on(s);
++	if (ret)
++		goto err_finalize;
++	usleep_range(2000, 3000);
++	ret = ov02b_check_id(s);
++	ov02b_power_off(s);
++	if (ret) {
++		dev_info(dev, "OV02B ID check failed at 0x%02x\n", client->addr);
++		ret = -ENODEV;
++		goto err_finalize;
++	}
++
++	pm_runtime_enable(dev);
++	pm_runtime_set_suspended(dev);
++
++	ret = v4l2_async_register_subdev_sensor(&s->subdev);
++	if (ret)
++		goto err_pm;
++
++	dev_info(dev, "registered ov02b V4L2 subdev\n");
++	return 0;
++
++err_pm:
++	pm_runtime_disable(dev);
++err_finalize:
++	v4l2_subdev_cleanup(&s->subdev);
++err_entity:
++	media_entity_cleanup(&s->subdev.entity);
++err_ctrl:
++	v4l2_ctrl_handler_free(&s->ctrl_handler);
++err_mutex:
++	mutex_destroy(&s->mutex);
++	return ret;
++}
++
++static void ov02b_remove(struct i2c_client *client)
++{
++	struct v4l2_subdev *sd = i2c_get_clientdata(client);
++	struct ov02b_sensor *s = to_ov02b(sd);
++
++	v4l2_async_unregister_subdev(&s->subdev);
++	v4l2_subdev_cleanup(&s->subdev);
++	media_entity_cleanup(&s->subdev.entity);
++	v4l2_ctrl_handler_free(&s->ctrl_handler);
++	mutex_destroy(&s->mutex);
++
++	pm_runtime_disable(&client->dev);
++	if (s->powered)
++		ov02b_power_off(s);
++	pm_runtime_set_suspended(&client->dev);
++}
++
++static const struct of_device_id ov02b_of_match[] = {
++	{ .compatible = "ovti,ov02b" },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(of, ov02b_of_match);
++
++static const struct i2c_device_id ov02b_id_table[] = {
++	{ "ov02b", 0 },
++	{ /* sentinel */ }
++};
++MODULE_DEVICE_TABLE(i2c, ov02b_id_table);
++
++static const struct dev_pm_ops ov02b_pm_ops = {
++	SET_RUNTIME_PM_OPS(ov02b_runtime_suspend, ov02b_runtime_resume, NULL)
++};
++
++static struct i2c_driver ov02b_i2c_driver = {
++	.driver = {
++		.name = "ov02b",
++		.pm = &ov02b_pm_ops,
++		.of_match_table = ov02b_of_match,
++	},
++	.probe = ov02b_probe,
++	.remove = ov02b_remove,
++	.id_table = ov02b_id_table,
++};
++
++module_i2c_driver(ov02b_i2c_driver);
++
++MODULE_DESCRIPTION("OmniVision OV02B depth sensor (Redmi 9A depth)");
++MODULE_LICENSE("GPL");
