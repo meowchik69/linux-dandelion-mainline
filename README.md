@@ -22,7 +22,7 @@ Based on [`haretic/android-kernel-mt6765-rabbitr1`](https://github.com/haretic/a
 | **USB (`musb-hdrc.0`)** | Working | `g_ether` (Linux) / `adb` (Android) |
 | **eMMC / microSD** | Working | `mmc0` (`~42 MiB/s` in U-Boot) and `mmc1` |
 | **I2C Charger (`SGM41513`)** | Partial | Responds on `i2c-5` (`0x1a`); dedicated kernel driver not wired |
-| **LPDDR4X DVFSRC (3200 MT/s)** | Not working | Currently runs at base OPP (`1534 MT/s`, `dvfsrc-vcore=650 mV`). `mediatek,spmfw-idx = <1>` + `mtk-dvfsrc-dram` timed out (`-110`) |
+| **LPDDR4X (`2392–3200 MT/s`)** | Partial | Bootloader (LK) leaves DRAM fast (`DVFSRC_EN=0`, measured `7.22 GB/s` 4-thread read vs `6.14 GB/s` ceiling of `1534 MT/s`; stock logs `ddr=[3][3200]`). Dynamic DVFSRC scaling does not work (`mtk-dvfsrc-dram` timed out `-110`, stock 4.19 also logs `spm init fails: -2`) |
 | **Suspend / `cpuidle`** | Not working | Booted with `cpuidle.off=1` |
 | **I2C Sensors (accel/prox/light)** | Not working | `i2c0..i2c4` not enabled yet |
 | **Cameras / Flashlight** | Not working | Not enabled |
